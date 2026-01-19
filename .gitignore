@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+
+# Production Build (Web)
+dist/
+dist-ssr/
+
+# Electron Build Output
+release/
+dist-electron/
+
+# Tooling & Cache
+.vite/
+.eslintcache
+*.tsbuildinfo
+
+# Environment Variables (Security)
+.env
+.env.local
+.env.*.local
+
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Testing
+coverage/
+
+# Editor Directories
+.vscode/
+.idea/
+*.suo
+*.ntvs
+*.njsproj
+*.sln
+*.sw?
+
+# User Specific (Requested)
+Roadmap.md

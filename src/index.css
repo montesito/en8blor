@@ -1,0 +1,412 @@
+/* --- Global Imports & Variables --- */
+@import "tailwindcss";
+
+:root {
+  --bg-app: #0A0A0A;
+  --bg-side: rgba(18, 18, 18, 0.7);
+  --accent: #107C41;
+  --accent-glow: rgba(16, 124, 65, 0.4);
+  --text-main: rgba(255, 255, 255, 0.92);
+  --text-dim: rgba(255, 255, 255, 0.45);
+  --border: rgba(255, 255, 255, 0.06);
+  --glass-blur: blur(40px);
+  --bg-gradient: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #0A0A0A 100%);
+}
+
+/* --- Base Styles --- */
+@layer base {
+  * {
+    @apply border-white/5;
+  }
+}
+
+/* --- Layout & Typography --- */
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #1e1e1e;
+  color: var(--text-main);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: 'Outfit', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* --- Utility Components --- */
+/* Premium Glassmorphism */
+.glass {
+  background: rgba(30, 30, 30, 0.6);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+  transform: translateY(-2px);
+}
+
+/* --- Scrollbar Styling --- */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #444;
+}
+
+.blocklyWorkspace {
+  background-color: #1e1e1e !important;
+}
+
+.blocklyMainBackground {
+  stroke: none !important;
+  fill: #252526 !important;
+}
+
+.blocklyToolboxDiv,
+.blocklyFlyout {
+  display: none !important;
+}
+
+/* --- HUD & Overlays --- */
+.hud-alert {
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.5), 0 0 1px 1px rgba(255, 255, 255, 0.1) inset;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* --- Blockly Renderer Customization (Zelos-like) --- */
+/* 1. Flatten the Blocks (Remove 3D Bevels) */
+.blocklyPathLight,
+.blocklyPathDark,
+.blocklyPathDingbat {
+  display: none !important;
+}
+
+.blocklyPath {
+  stroke: none !important;
+  fill-opacity: 1 !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+}
+
+.blocklySelected>.blocklyPath {
+  stroke: white !important;
+  stroke-width: 2px !important;
+  stroke-opacity: 0.9 !important;
+  filter: drop-shadow(0 0 0 2px #107C41);
+}
+
+.blocklyText {
+  fill: #222222 !important;
+  font-family: 'Geist Mono', 'Inter', monospace;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
+
+/* --- Text Styling --- */
+.blocklyText.whiteText {
+  fill: #ffffff !important;
+}
+
+.blocklyText.bigText {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+
+.blocklyText.mediumText {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* --- Input Fields --- */
+.blocklyEditableText>rect {
+  fill: #ffffff !important;
+  stroke: none !important;
+  rx: 4px !important;
+  ry: 4px !important;
+  transition: fill 0.2s;
+}
+
+.blocklyEditableText:hover>rect {
+  fill: rgba(0, 0, 0, 0.1) !important;
+}
+
+.blocklyEditableText>text {
+  fill: #444444 !important;
+  font-family: 'Geist Mono', 'Inter', monospace !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+}
+
+.blocklyHtmlInput {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  color: #333 !important;
+  border: none !important;
+  border-radius: 4px !important;
+  font-family: 'Geist Mono', 'Inter', monospace !important;
+  font-size: 11px !important;
+  text-align: center !important;
+  padding: 2px 0 !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+/* --- Connection Highlights --- */
+.blocklyHighlightedConnectionPath {
+  stroke: #FFFFFF !important;
+  stroke-width: 4px;
+  stroke-opacity: 0.5;
+  fill: none;
+}
+
+/* --- Dropdowns & Icons --- */
+.blocklyDropdownText {
+  fill: rgba(255, 255, 255, 0.9) !important;
+}
+
+.blocklyTreeIcon {
+  display: none !important;
+}
+
+/* --- Flyout Background --- */
+.blocklyFlyoutBackground {
+  fill: #1e1e1e !important;
+  fill-opacity: 0.9 !important;
+}
+
+/* --- Blockly Workspace Configuration --- */
+/* Blockly Workspace Styling */
+.blocklyMainBackground,
+.blocklyWorkspace {
+  stroke: none !important;
+  fill: #1e1e1e !important;
+}
+
+svg.blocklySvg {
+  background-color: transparent !important;
+}
+
+.blocklyToolboxDiv,
+.blocklyFlyout,
+.blocklyWidgetDiv {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.blocklyScrollbarHandle {
+  fill: rgba(255, 255, 255, 0.1) !important;
+  rx: 4px;
+  ry: 4px;
+}
+
+.blocklyScrollbarHandle:hover {
+  fill: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* --- Checkbox & Input Styling --- */
+/* 10. Checkbox Styling - Light/Premium */
+.blocklyCheckbox>rect {
+  stroke: #ffffff !important;
+  stroke-width: 2px !important;
+  fill: rgba(255, 255, 255, 0.2) !important;
+  rx: 0px !important;
+  ry: 0px !important;
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.blocklyCheckbox>text {
+  fill: #107C41 !important;
+  font-weight: 900 !important;
+  font-size: 16px !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #9ca3af !important;
+  opacity: 1 !important;
+}
+
+/* --- Typography Helpers --- */
+/* Signature Guide Typography */
+
+/* --- Living Pipes (Dynamic Logic Visualization) --- */
+/* Base Flow Animation */
+@keyframes flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+@keyframes pulse-blue {
+
+  0%,
+  100% {
+    stroke: #007AFF;
+    filter: drop-shadow(0 0 2px #007AFF);
+  }
+
+  50% {
+    stroke: #5AC8FA;
+    filter: drop-shadow(0 0 8px #5AC8FA);
+  }
+}
+
+@keyframes pulse-white {
+
+  0%,
+  100% {
+    stroke: #ffffff;
+    filter: drop-shadow(0 0 0px #ffffff);
+  }
+
+  50% {
+    stroke: #ffffff;
+    filter: drop-shadow(0 0 5px #ffffff);
+  }
+}
+
+/* Pipe: Number (Blue Flow) */
+.pipe-number {
+  stroke: #007AFF !important;
+  stroke-width: 2px !important;
+  animation: pulse-blue 2s infinite ease-in-out;
+}
+
+/* Pipe: String (Green Data Packets) */
+.pipe-string {
+  stroke: #107C41 !important;
+  stroke-width: 2px !important;
+  stroke-dasharray: 4 4;
+  animation: flow 1s linear infinite;
+}
+
+/* Pipe: Boolean (Sharp Pulse) */
+.pipe-boolean {
+  stroke: #FF9F0A !important;
+  stroke-width: 2px !important;
+  animation: pulse-white 0.5s steps(2) infinite;
+}
+
+/* Helper for selected state so needed */
+.blocklySelected>.blocklyPath.pipe-number,
+.blocklySelected>.blocklyPath.pipe-string,
+.blocklySelected>.blocklyPath.pipe-boolean {
+  stroke-width: 3px !important;
+  filter: brightness(1.2);
+}
+
+/* --- Magnetic Focus Mode (Spotlight) --- */
+.dimmed-block {
+  opacity: 0.05 !important;
+  filter: grayscale(100%) blur(2px) !important;
+  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  pointer-events: none !important;
+}
+
+.spotlight-block {
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.2)) !important;
+  z-index: 1000;
+  transition: all 0.4s ease-out;
+}
+
+/* Ensure the path inside gets the glowing stroke */
+.spotlight-block .blocklyPath {
+  stroke: rgba(255, 255, 255, 0.8) !important;
+}
+
+/* Ensure spotlighted blocks stand out */
+.spotlight-block {
+  opacity: 1 !important;
+  filter: none !important;
+  transition: all 0.4s ease-out;
+  z-index: 1000;
+}
+
+/* --- Context-Aware Mini-Map Radar --- */
+@keyframes radar-pulse-red {
+  0% {
+    fill: rgba(255, 59, 48, 0.4);
+    stroke: rgba(255, 59, 48, 0.8);
+    stroke-width: 20px;
+  }
+
+  50% {
+    fill: rgba(255, 59, 48, 0.8);
+    stroke: rgba(255, 59, 48, 1);
+    stroke-width: 40px;
+  }
+
+  100% {
+    fill: rgba(255, 59, 48, 0.4);
+    stroke: rgba(255, 59, 48, 0.8);
+    stroke-width: 20px;
+  }
+}
+
+@keyframes radar-pulse-blue {
+  0% {
+    stroke: rgba(0, 122, 255, 0.4);
+    stroke-width: 10px;
+  }
+
+  50% {
+    stroke: rgba(0, 122, 255, 1);
+    stroke-width: 30px;
+  }
+
+  100% {
+    stroke: rgba(0, 122, 255, 0.4);
+    stroke-width: 10px;
+  }
+}
+
+/* Apply to the block path in the Mini-Map */
+.radar-error .blocklyPath {
+  animation: radar-pulse-red 1.5s infinite ease-in-out !important;
+  fill: #ff3b30 !important;
+  /* Force red fill */
+  stroke: #ff3b30 !important;
+}
+
+.radar-eval .blocklyPath {
+  animation: radar-pulse-blue 1s infinite linear !important;
+}

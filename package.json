@@ -1,0 +1,83 @@
+{
+    "name": "wm-adv-en8blor",
+    "private": true,
+    "version": "1.0.0",
+    "main": "electron/main.cjs",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "lint": "eslint .",
+        "preview": "vite preview",
+        "electron:dev": "concurrently --kill-others \"npm run dev\" \"electron .\"",
+        "electron:build": "vite build && electron-builder"
+    },
+    "dependencies": {
+        "@tailwindcss/postcss": "^4.1.18",
+        "blockly": "^11.1.1",
+        "clsx": "^2.1.1",
+        "exceljs": "^4.4.0",
+        "framer-motion": "^11.2.10",
+        "lucide-react": "^0.400.0",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
+        "tailwind-merge": "^2.3.0",
+        "zustand": "^4.5.2"
+    },
+    "devDependencies": {
+        "@types/react": "^18.3.3",
+        "@types/react-dom": "^18.3.0",
+        "@vitejs/plugin-react": "^4.3.1",
+        "autoprefixer": "^10.4.23",
+        "concurrently": "^8.2.2",
+        "electron": "^31.7.7",
+        "electron-builder": "^24.13.3",
+        "postcss": "^8.5.6",
+        "tailwindcss": "^4.1.18",
+        "vite": "^5.3.1"
+    },
+    "build": {
+        "appId": "com.montesito.en8blor",
+        "productName": "EN8BLOR",
+        "directories": {
+            "output": "release",
+            "buildResources": "build-resources"
+        },
+        "files": [
+            "dist/**/*",
+            "electron/**/*"
+        ],
+        "mac": {
+            "icon": "build-resources/icon.icns",
+            "target": [
+                "dmg"
+            ],
+            "category": "public.app-category.developer-tools",
+            "identity": null
+        },
+        "dmg": {
+            "contents": [
+                {
+                    "x": 130,
+                    "y": 220
+                },
+                {
+                    "x": 410,
+                    "y": 220,
+                    "type": "link",
+                    "path": "/Applications"
+                }
+            ],
+            "window": {
+                "width": 540,
+                "height": 380
+            }
+        },
+        "win": {
+            "target": "nsis"
+        },
+        "linux": {
+            "target": "AppImage"
+        }
+    }
+}
