@@ -16,7 +16,6 @@ en8blor
 
 <br/>
 
-**[Website](https://en8blor.dev) • [Docs](https://docs.en8blor.dev) • [Discord](https://discord.gg/placeholder)**
 
 </div>
 
