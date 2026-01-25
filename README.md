@@ -113,7 +113,7 @@ And more...
 
 10. **Advanced support for LAMBDA formulas**: The platform automatically identifies required arguments and displays a window to enter them manually or by selecting references (cells, ranges, or named ranges). Once confirmed, the LAMBDA formula is formatted and inserted into the grid, where it will be evaluated automatically.
 
-    **Example**:
+    **Example**: `=LAMBDA(a,b, a*b)` is formatted with arguments as:
 
     ```excel
     =LAMBDA(a,b, a*b)(A1,B1)
