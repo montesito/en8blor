@@ -41,7 +41,7 @@ With this in mind, the design prioritizes the editing and user experience:
 
   **Example formatting:**
   
-  **Before:**
+  **Normal:**
   ```excel
   =LAMBDA(a,b, LET(result, a * b, result))
   ```
@@ -113,7 +113,12 @@ And more...
 
 10. **Advanced support for LAMBDA formulas**: The platform automatically identifies required arguments and displays a window to enter them manually or by selecting references (cells, ranges, or named ranges). Once confirmed, the LAMBDA formula is formatted and inserted into the grid, where it will be evaluated automatically.
 
-    **Example**: `=LAMBDA(a,b, a*b)` is formatted with arguments as `=LAMBDA(a,b, a*b)`**`(A1,B1)`** if you select A1 and B1 as references.
+    **Example**:
+
+    ```excel
+    =LAMBDA(a,b, a*b)(A1,B1)
+    ```
+    *(if you select A1 and B1 as references)*
 
     This functionality is especially useful, as Excel doesn't do this process automatically and many users don't know how to test LAMBDA formulas. Again, facilitating and enhancing learning for these super powerful formula types, even for very advanced users.
 
