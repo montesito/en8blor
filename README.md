@@ -100,13 +100,20 @@ And more...
    * Natural cell editing
    * Keyboard navigation (Enter, arrow keys, etc.)
    * Cell and range selection
-   * Others
+7.  **Configurable grid**: You can show or hide the cell editor and adjust its size as needed
+8.  **Insertion and evaluation**: Insert newly created formulas from the editor's formula generator into the grid, and the platform will evaluate them automatically
+9.  **Excel simulation**: The grid simulates important functionalities such as:
+    *   Data entry
+    *   Natural cell editing
+    *   Keyboard navigation (Enter, arrow keys, etc.)
+    *   Cell and range selection
+    *   Others
 
 ### Intelligent Features
 
 10. **Advanced support for LAMBDA formulas**: The platform automatically identifies required arguments and displays a window to enter them manually or by selecting references (cells, ranges, or named ranges). Once confirmed, the LAMBDA formula is formatted and inserted into the grid, where it will be evaluated automatically.
 
-    **Example**: `=LAMBDA(a,b, a*b)` is formatted with arguments as `=LAMBDA(a,b, a*b)(A1,B1)` if you select A1 and B1 as references.
+    **Example**: `=LAMBDA(a,b, a*b)` is formatted with arguments as `=LAMBDA(a,b, a*b)<span style="color: #3b82f6;">(A1,B1)</span>` if you select A1 and B1 as references.
 
     This functionality is especially useful, as Excel doesn't do this process automatically and many users don't know how to test LAMBDA formulas. Again, facilitating and enhancing learning for these super powerful formula types, even for very advanced users.
 
