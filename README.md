@@ -6,7 +6,10 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-active-success.svg)](https://github.com/montesito/en8blor)
 
-**Quick Links:** [🌐 Live App](https://your-app-url.com) • [📖 Documentation](README.md) • [📚 Spanish Docs](README_SP.md) • [💻 Repository](https://github.com/montesito/en8blor)
+[![Live App](https://img.shields.io/badge/Live_App-🌐-brightgreen)](https://your-app-url.com)
+[![Documentation](https://img.shields.io/badge/Documentation-📖-blue)](README.md)
+[![Spanish Docs](https://img.shields.io/badge/Spanish_Docs-📚-orange)](README_SP.md)
+[![Repository](https://img.shields.io/badge/Repository-💻-lightgrey)](https://github.com/montesito/en8blor)
 
 ---
 
