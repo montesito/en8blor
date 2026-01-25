@@ -166,3 +166,4 @@ Beyond the main characteristics, EN8BLOR includes additional features that enhan
 **EN8BLOR** — Simplifying the creation of complex formulas, one block at a time.
 
 *Developed by [montesito](https://github.com/montesito)*
+
