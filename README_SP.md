@@ -58,7 +58,7 @@ Con esto en mente, el diseño prioriza la experiencia de edición y de usuario:
 
 Todo esto contribuye a que puedas enfocarte completamente en construir fórmulas de manera fácil y visual.
 
-![Diseño del Editor](src/assets/tutorials/editor-ui.gif)
+![Diseño del Editor](src/assets/gifs/editor-panel-general-presentation.gif)
 
 ## Estructura general
 
@@ -71,7 +71,7 @@ La interfaz está diseñada para ser clara y funcional:
 
 Cada editor tiene sus toolboxes dedicados, por lo que funcionan de forma independiente. Además, puedes intercambiar la posición de los editores (izquierda ↔ derecha) según tu preferencia.
 
-![Estructura General](src/assets/tutorials/app-structure.gif)
+![Estructura General](src/assets/videos/app-structure.gif)
 
 ## Funcionalidades principales
 
@@ -85,7 +85,7 @@ Cada editor tiene sus toolboxes dedicados, por lo que funcionan de forma indepen
 6. **Toolbox flotante inteligente**: Al seleccionar un bloque de fórmula (como LET o SUM), aparece un toolbox minimalista flotante, en la parte superior del bloque, que permite introducir rápidamente parámetros y operaciones algebraicas
 Y más...
 
-![Editor de Fórmulas](src/assets/tutorials/formula-editor.gif)
+![Editor de Fórmulas](src/assets/videos/formula-editor.gif)
 
 ### Grid de celdas y simulación
 
@@ -129,7 +129,7 @@ Y más...
 
 17. **Soporte multiidioma para fórmulas**: Aunque la plataforma está en inglés, puedes configurarla para gestionar fórmulas en inglés o español. Esto permite crear fórmulas directamente en cualquiera de los dos idiomas, respetando las definiciones nativas de Excel.
 
-![Editor de Fórmulas](src/assets/tutorials/formula-editor.gif)
+![Editor de Fórmulas](src/assets/videos/formula-editor.gif)
 
 ## Funcionalidades adicionales
 
@@ -150,7 +150,7 @@ Además de las características principales, EN8BLOR incluye funcionalidades adi
 8. **Guardado de proyectos**: Guarda tus fórmulas en formato `.en8blor` (ejemplo: `project_2025-09-30.en8blor`)
 9. **Importación de proyectos**: Importa proyectos guardados previamente en tu ordenador (archivos `.en8blor`)
 
-![Funcionalidades Adicionales](src/assets/tutorials/additional-features.gif)
+![Funcionalidades Adicionales](src/assets/videos/additional-features.gif)
 
 ## Roadmap
 

@@ -58,7 +58,7 @@ With this in mind, the design prioritizes the editing and user experience:
 
 All of this contributes to allowing you to focus completely on building formulas easily and visually.
 
-![Editor Look and Feel](src/assets/tutorials/editor-ui.gif)
+![Editor Look and Feel](src/assets/gifs/editor-panel-general-presentation.gif)
 
 ## General Structure
 
@@ -71,7 +71,7 @@ The interface is designed to be clear and functional:
 
 Each editor has its dedicated toolboxes, so they function independently. Additionally, you can swap the editors' positions (left ↔ right) according to your preference.
 
-![General Structure](src/assets/tutorials/app-structure.gif)
+![General Structure](src/assets/videos/app-structure.gif)
 
 ## Main Features
 
@@ -85,7 +85,7 @@ Each editor has its dedicated toolboxes, so they function independently. Additio
 6. **Intelligent floating toolbox**: When selecting a formula block (like LET or SUM), a minimalist floating toolbox appears above the block, allowing you to quickly insert parameters and algebraic operations
 And more...
 
-![Formula Editor](src/assets/tutorials/formula-editor.gif)
+![Formula Editor](src/assets/videos/formula-editor.gif)
 
 ### Cell Grid and Simulation
 
@@ -136,7 +136,7 @@ And more...
 
 17. **Multi-language support for formulas**: Although the platform is in English, you can configure it to handle formulas in English or Spanish. This allows creating formulas directly in either language, respecting Excel's native definitions.
 
-![Formula Editor](src/assets/tutorials/formula-editor.gif)
+![Formula Editor](src/assets/videos/formula-editor.gif)
 
 ## Additional Features
 
@@ -157,7 +157,7 @@ Beyond the main characteristics, EN8BLOR includes additional features that enhan
 8. **Project saving**: Save your formulas in `.en8blor` format (example: `project_2025-09-30.en8blor`)
 9. **Project import**: Import previously saved projects from your computer (`.en8blor` files)
 
-![Additional Features](src/assets/tutorials/additional-features.gif)
+![Additional Features](src/assets/videos/additional-features.gif)
 
 ## Roadmap
 
