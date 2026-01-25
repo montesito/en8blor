@@ -1,5 +1,7 @@
 # EN8BLOR
 
+![EN8BLOR Logo](src/assets/branding/wm-en8blor-logo.png)
+
 **Editor avanzado para la creación y edición de fórmulas de Excel** *(compatible también con Google Sheets)* potenciado por Blockly
 
 [![Versión](https://img.shields.io/badge/versión-1.0.0-blue.svg)](https://github.com/montesito/en8blor)
