@@ -157,3 +157,5 @@ Además de las características principales, EN8BLOR incluye funcionalidades adi
 **EN8BLOR** — Simplificando la creación de fórmulas complejas, un bloque a la vez.
 
 *Desarrollado por [montesito](https://github.com/montesito)*
+
+## Roadmap
