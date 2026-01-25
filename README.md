@@ -23,6 +23,9 @@ This editor began as a personal solution to facilitate the creation and editing 
 After many years developing advanced tools and models in Excel for different objectives, I realized that building complex and extensive formulas is a real challenge. Excel's native editor doesn't help much in this regard, and creating long formulas becomes a real problem.
 
 EN8BLOR was born from that need: making formula creation more intuitive, visual, and efficient.
+<br>
+<img src="src/assets/images/en8bler-adv-formula-creator-01.png" width="100%">
+
 
 ## The Heart of EN8BLOR
 
