@@ -35,8 +35,7 @@ export default function HomePanel({ onClose }) {
                 <div className="flex flex-col gap-2 p-3 bg-white/5 rounded-xl border border-white/10">
                     <span className="text-[9px] font-bold text-white/30 uppercase tracking-widest">BY A PASSIONATE</span>
                     <div className="flex flex-col">
-                        <span className="text-lg font-bold text-white font-heading">William Montes</span>
-                        <span className="text-xs text-[#107C41] font-mono">'montesito'</span>
+                        <span className="text-lg font-bold text-white font-heading">montesito</span>
                     </div>
                 </div>
 
