@@ -41,7 +41,7 @@ With this in mind, the design prioritizes the editing and user experience:
 
   **Example formatting:**
   
-  **Normal:**
+  **Before:**
   ```excel
   =LAMBDA(a,b, LET(result, a * b, result))
   ```
