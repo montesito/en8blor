@@ -4,13 +4,13 @@ export function registerRenderer() {
     try {
         const P_RENDERER = 'premium_renderer';
 
-        // 1. Check if already registered
-        if (Blockly.blockRendering.registry.registry_[P_RENDERER]) {
+        // 1. Check if already registered (public registry API; also covers StrictMode re-runs)
+        if (Blockly.registry.hasItem(Blockly.registry.Type.RENDERER, P_RENDERER)) {
             return true;
         }
 
         // 2. Resolve Base Renderer Class (Geras)
-        const GerasRendererClass = Blockly.blockRendering.registry.getClass('geras');
+        const GerasRendererClass = Blockly.registry.getClass(Blockly.registry.Type.RENDERER, 'geras');
         if (!GerasRendererClass) {
             console.error("Critical: 'geras' renderer not found in registry. Cannot extend properly.");
             return false;
@@ -122,7 +122,6 @@ export function registerRenderer() {
 
         // 7. Register
         Blockly.blockRendering.register(P_RENDERER, CustomRenderer);
-        console.log("Premium Renderer (Rounded + Living Pipes) registered successfully.");
         return true;
 
     } catch (e) {

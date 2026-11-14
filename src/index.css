@@ -1,16 +1,65 @@
 /* --- Global Imports & Variables --- */
 @import "tailwindcss";
 
+/*
+ * EN8BLOR design tokens
+ * ---------------------
+ * Brand colours come straight from the logo: the blue "E" and the coral + emerald
+ * halves of the "8/B" — interlocking blocks, i.e. the "enabler".
+ * Surfaces use a deep blue-tinted ink scale so the brand colours glow on top.
+ * Usable as Tailwind utilities: bg-en-blue, text-en-green/60, border-ink-600, ...
+ */
+@theme {
+  --color-en-blue: #0A84FF;
+  --color-en-coral: #FF453A;
+  --color-en-green: #12B37C;
+  --color-en-green-deep: #0E9466;
+  --color-en-violet: #8B5CF6;
+  --color-en-amber: #FFB020;
+  --color-en-cyan: #22D3EE;
+
+  --color-ink-950: #080A10;
+  --color-ink-900: #0D1118;
+  --color-ink-850: #121722;
+  --color-ink-800: #171D2A;
+  --color-ink-750: #1C2333;
+  --color-ink-700: #242C3F;
+  --color-ink-600: #2A3347;
+  --color-ink-500: #4A5570;
+  --color-ink-400: #7F8AA3;
+  --color-ink-200: #C8D0DE;
+}
+
+/* Signature brand gradient (blue → violet → coral), used sparingly for identity */
+.en-gradient {
+  background-image: linear-gradient(90deg, #0A84FF 0%, #8B5CF6 50%, #FF453A 100%);
+}
+
+.en-gradient-text {
+  background-image: linear-gradient(90deg, #0A84FF 0%, #8B5CF6 55%, #FF453A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Thin tri-colour line echoing the three logo blocks */
+.en-tricolor-line {
+  background-image: linear-gradient(90deg,
+      #0A84FF 0%, #0A84FF 33.3%,
+      #FF453A 33.3%, #FF453A 66.6%,
+      #12B37C 66.6%, #12B37C 100%);
+}
+
 :root {
-  --bg-app: #0A0A0A;
-  --bg-side: rgba(18, 18, 18, 0.7);
-  --accent: #107C41;
-  --accent-glow: rgba(16, 124, 65, 0.4);
+  --bg-app: #080A10;
+  --bg-side: rgba(13, 17, 24, 0.7);
+  --accent: #12B37C;
+  --accent-glow: rgba(18, 179, 124, 0.4);
   --text-main: rgba(255, 255, 255, 0.92);
   --text-dim: rgba(255, 255, 255, 0.45);
-  --border: rgba(255, 255, 255, 0.06);
+  --border: rgba(148, 170, 220, 0.09);
   --glass-blur: blur(40px);
-  --bg-gradient: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #0A0A0A 100%);
+  --bg-gradient: radial-gradient(circle at 50% 0%, #171D2A 0%, #080A10 100%);
 }
 
 /* --- Base Styles --- */
@@ -25,7 +74,7 @@ body {
   margin: 0;
   padding: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #1e1e1e;
+  background-color: #0D1118;
   color: var(--text-main);
   overflow: hidden;
   height: 100vh;
@@ -43,26 +92,29 @@ h4,
 }
 
 /* --- Utility Components --- */
-/* Premium Glassmorphism */
-.glass {
-  background: rgba(30, 30, 30, 0.6);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border);
-}
+/* In the components layer so Tailwind utilities (bg-*, border-*) on the same element win */
+@layer components {
+  /* Premium Glassmorphism */
+  .glass {
+    background: rgba(18, 23, 34, 0.65);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border);
+  }
 
-.glass-card {
-  background: rgba(255, 255, 255, 0.02);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+  .glass-card {
+    background: rgba(255, 255, 255, 0.02);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
 
-.glass-card:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.1);
-  transform: translateY(-2px);
+  .glass-card:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.1);
+    transform: translateY(-2px);
+  }
 }
 
 /* --- Scrollbar Styling --- */
@@ -76,21 +128,30 @@ h4,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #333;
+  background: #2A3347;
   border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #444;
+  background: #343E55;
 }
 
 .blocklyWorkspace {
-  background-color: #1e1e1e !important;
+  background-color: #0D1118 !important;
+}
+
+/* Workspace ambience: faint glows of the three logo colours behind the canvas */
+.injectionDiv {
+  background:
+    radial-gradient(1200px 600px at 0% 0%, rgba(10, 132, 255, 0.07), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(255, 69, 58, 0.05), transparent 60%),
+    radial-gradient(1000px 600px at 50% 110%, rgba(18, 179, 124, 0.06), transparent 60%),
+    #0D1118;
 }
 
 .blocklyMainBackground {
+  /* No forced fill: Blockly paints the dot-grid pattern here (Toggle Grid) */
   stroke: none !important;
-  fill: #252526 !important;
 }
 
 .blocklyToolboxDiv,
@@ -130,7 +191,7 @@ h4,
   stroke: white !important;
   stroke-width: 2px !important;
   stroke-opacity: 0.9 !important;
-  filter: drop-shadow(0 0 0 2px #107C41);
+  filter: drop-shadow(0 0 6px rgba(10, 132, 255, 0.75));
 }
 
 .blocklyText {
@@ -178,7 +239,7 @@ h4,
 
 .blocklyHtmlInput {
   background-color: rgba(255, 255, 255, 0.9) !important;
-  color: #333 !important;
+  color: #2A3347 !important;
   border: none !important;
   border-radius: 4px !important;
   font-family: 'Geist Mono', 'Inter', monospace !important;
@@ -207,16 +268,14 @@ h4,
 
 /* --- Flyout Background --- */
 .blocklyFlyoutBackground {
-  fill: #1e1e1e !important;
+  fill: #0D1118 !important;
   fill-opacity: 0.9 !important;
 }
 
 /* --- Blockly Workspace Configuration --- */
 /* Blockly Workspace Styling */
-.blocklyMainBackground,
 .blocklyWorkspace {
   stroke: none !important;
-  fill: #1e1e1e !important;
 }
 
 svg.blocklySvg {
@@ -253,7 +312,7 @@ svg.blocklySvg {
 }
 
 .blocklyCheckbox>text {
-  fill: #107C41 !important;
+  fill: #12B37C !important;
   font-weight: 900 !important;
   font-size: 16px !important;
 }
@@ -279,13 +338,13 @@ textarea::placeholder {
 
   0%,
   100% {
-    stroke: #007AFF;
-    filter: drop-shadow(0 0 2px #007AFF);
+    stroke: #0A84FF;
+    filter: drop-shadow(0 0 2px #0A84FF);
   }
 
   50% {
-    stroke: #5AC8FA;
-    filter: drop-shadow(0 0 8px #5AC8FA);
+    stroke: #22D3EE;
+    filter: drop-shadow(0 0 8px #22D3EE);
   }
 }
 
@@ -305,14 +364,14 @@ textarea::placeholder {
 
 /* Pipe: Number (Blue Flow) */
 .pipe-number {
-  stroke: #007AFF !important;
+  stroke: #0A84FF !important;
   stroke-width: 2px !important;
   animation: pulse-blue 2s infinite ease-in-out;
 }
 
 /* Pipe: String (Green Data Packets) */
 .pipe-string {
-  stroke: #107C41 !important;
+  stroke: #12B37C !important;
   stroke-width: 2px !important;
   stroke-dasharray: 4 4;
   animation: flow 1s linear infinite;
@@ -320,7 +379,7 @@ textarea::placeholder {
 
 /* Pipe: Boolean (Sharp Pulse) */
 .pipe-boolean {
-  stroke: #FF9F0A !important;
+  stroke: #FFB020 !important;
   stroke-width: 2px !important;
   animation: pulse-white 0.5s steps(2) infinite;
 }
@@ -364,37 +423,37 @@ textarea::placeholder {
 /* --- Context-Aware Mini-Map Radar --- */
 @keyframes radar-pulse-red {
   0% {
-    fill: rgba(255, 59, 48, 0.4);
-    stroke: rgba(255, 59, 48, 0.8);
+    fill: rgba(255, 69, 58, 0.4);
+    stroke: rgba(255, 69, 58, 0.8);
     stroke-width: 20px;
   }
 
   50% {
-    fill: rgba(255, 59, 48, 0.8);
-    stroke: rgba(255, 59, 48, 1);
+    fill: rgba(255, 69, 58, 0.8);
+    stroke: rgba(255, 69, 58, 1);
     stroke-width: 40px;
   }
 
   100% {
-    fill: rgba(255, 59, 48, 0.4);
-    stroke: rgba(255, 59, 48, 0.8);
+    fill: rgba(255, 69, 58, 0.4);
+    stroke: rgba(255, 69, 58, 0.8);
     stroke-width: 20px;
   }
 }
 
 @keyframes radar-pulse-blue {
   0% {
-    stroke: rgba(0, 122, 255, 0.4);
+    stroke: rgba(10, 132, 255, 0.4);
     stroke-width: 10px;
   }
 
   50% {
-    stroke: rgba(0, 122, 255, 1);
+    stroke: rgba(10, 132, 255, 1);
     stroke-width: 30px;
   }
 
   100% {
-    stroke: rgba(0, 122, 255, 0.4);
+    stroke: rgba(10, 132, 255, 0.4);
     stroke-width: 10px;
   }
 }
@@ -402,9 +461,9 @@ textarea::placeholder {
 /* Apply to the block path in the Mini-Map */
 .radar-error .blocklyPath {
   animation: radar-pulse-red 1.5s infinite ease-in-out !important;
-  fill: #ff3b30 !important;
+  fill: #FF453A !important;
   /* Force red fill */
-  stroke: #ff3b30 !important;
+  stroke: #FF453A !important;
 }
 
 .radar-eval .blocklyPath {

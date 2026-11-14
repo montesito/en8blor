@@ -39,14 +39,14 @@ const WorkspaceControls = ({
                 <div className="h-px bg-white/5" />
                 <button
                     onClick={onToggleShelf}
-                    className={`p-2.5 transition-all outline-none ${showShelf ? 'text-[#FF9F0A] bg-[#FF9F0A]/10' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
+                    className={`p-2.5 transition-all outline-none ${showShelf ? 'text-en-amber bg-en-amber/10' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
                     title="Toggle Roadmap"
                 >
                     <MapIcon size={16} strokeWidth={2} />
                 </button>
                 <button
                     onClick={onToggleMiniMap}
-                    className={`p-2.5 transition-all outline-none ${showMiniMap ? 'text-[#3B82F6] bg-[#3B82F6]/10' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
+                    className={`p-2.5 transition-all outline-none ${showMiniMap ? 'text-en-blue bg-en-blue/10' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
                     title="Toggle Mini Map"
                 >
                     <CompassIcon size={16} strokeWidth={2} />

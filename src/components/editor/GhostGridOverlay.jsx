@@ -167,7 +167,7 @@ export default function GhostGridOverlay({
                                     `${Math.abs(selection.r2 - selection.r1) + 1}R x ${Math.abs(selection.c2 - selection.c1) + 1}C`
                                 ) : 'SELECT RANGE'}
                             </span>
-                            <div className={`w-1.5 h-1.5 rounded-full ${selection ? 'bg-[#107C41] shadow-[0_0_5px_#107C41]' : 'bg-white/10'}`} />
+                            <div className={`w-1.5 h-1.5 rounded-full ${selection ? 'bg-en-green shadow-[0_0_5px_#12B37C]' : 'bg-white/10'}`} />
                         </div>
                     </div>
 

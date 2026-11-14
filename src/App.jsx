@@ -214,7 +214,7 @@ function App() {
     }
 
     return (
-        <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#121212]">
+        <div className="flex flex-col h-screen w-screen overflow-hidden bg-ink-950">
             {/* Header: Full Width at Top */}
             <Header
                 isPanelSwapped={isPanelSwapped}
@@ -280,7 +280,7 @@ function App() {
                                 >
                                     <button
                                         onClick={() => setIsManagementVisible(!isManagementVisible)}
-                                        className={`p-1.5 glass rounded-lg transition-all pointer-events-auto border border-white/5 shadow-2xl outline-none ${isManagementVisible ? 'bg-[#007AFF]/20 text-[#007AFF] border-[#007AFF]/30' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
+                                        className={`p-1.5 glass rounded-lg transition-all pointer-events-auto border border-white/5 shadow-2xl outline-none ${isManagementVisible ? 'bg-en-blue/20 text-en-blue border-en-blue/30' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
                                         title="Advanced Tools"
                                     >
                                         <motion.div animate={{ rotate: isManagementVisible ? 0 : -90 }}>
@@ -302,7 +302,7 @@ function App() {
                                             initial={{ opacity: 0, y: 20 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, y: 20 }}
-                                            className="bg-[#1e1e1e]/95 backdrop-blur-md border border-white/10 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-4 pointer-events-auto min-w-[300px]"
+                                            className="bg-ink-900/95 backdrop-blur-md border border-white/10 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-4 pointer-events-auto min-w-[300px]"
                                         >
                                             <div className="relative flex h-3 w-3">
                                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75"></span>

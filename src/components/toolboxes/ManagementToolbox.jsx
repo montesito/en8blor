@@ -8,7 +8,7 @@ export default function ManagementToolbox({ onAction, viewOptions = {} }) {
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -20, opacity: 0 }}
-            className="h-9 bg-[#1e1e1e]/80 backdrop-blur-md border-b border-white/5 flex items-center px-4 gap-4 select-none overflow-hidden"
+            className="h-9 bg-ink-900/80 backdrop-blur-md border-b border-white/5 flex items-center px-4 gap-4 select-none overflow-hidden"
         >
             {/* Block management actions group */}
             <div className="flex items-center gap-1">
@@ -50,7 +50,7 @@ export default function ManagementToolbox({ onAction, viewOptions = {} }) {
                                 whileHover={{ scale: 1.1 }}
                                 whileTap={{ scale: 0.95 }}
                                 className={`p-1.5 rounded-md flex items-center justify-center transition-colors border ${isActive && isToggle
-                                    ? 'bg-[#107C41]/20 text-[#107C41] border-[#107C41]/30'
+                                    ? 'bg-en-green/20 text-en-green border-en-green/30'
                                     : 'hover:bg-white/5 text-white/40 hover:text-white border-transparent'
                                     }`}
                                 title={action.tooltip}

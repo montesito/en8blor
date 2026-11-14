@@ -145,7 +145,7 @@ export default function FormulaOutput({ onInvoke, onSave }) {
             <div className={`flex gap-2 transition-all duration-300 ${isVisible ? 'opacity-0 group-hover/hud:opacity-100' : 'opacity-100'}`}>
                 <button
                     onClick={() => setIsVisible(!isVisible)}
-                    className={`p-1.5 glass rounded-lg transition-all border border-white/5 shadow-2xl outline-none ${isVisible ? 'bg-[#107C41]/20 text-[#107C41] border-[#107C41]/30' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
+                    className={`p-1.5 glass rounded-lg transition-all border border-white/5 shadow-2xl outline-none ${isVisible ? 'bg-en-green/20 text-en-green border-en-green/30' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
                     title={isVisible ? "Hide Formula" : "Show Formula"}
                 >
                     <motion.div animate={{ rotate: isVisible ? 0 : -90 }}>
@@ -160,14 +160,16 @@ export default function FormulaOutput({ onInvoke, onSave }) {
                         initial={{ x: 20, opacity: 0, scale: 0.95 }}
                         animate={{ x: 0, opacity: 1, scale: 1 }}
                         exit={{ x: 20, opacity: 0, scale: 0.95 }}
-                        className="glass-card px-3 py-2 min-w-[300px] max-w-[500px] flex items-center gap-3 shadow-[0_10px_30px_rgba(0,0,0,0.5)] border border-white/5 bg-[#121212]/90 backdrop-blur-xl rounded-full"
+                        className="glass-card relative overflow-hidden px-3 py-2.5 min-w-[300px] max-w-[520px] flex items-start gap-3 shadow-[0_12px_40px_rgba(0,0,0,0.55)] border border-ink-600 bg-ink-950/95 backdrop-blur-xl rounded-2xl"
                     >
                         {/* Result label */}
-                        <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider whitespace-nowrap pl-1">Result:</span>
+                        {/* Brand hairline */}
+                        <div className="absolute top-0 left-0 right-0 h-px en-gradient opacity-70" />
+                        <span className="text-[10px] font-bold text-ink-400 uppercase tracking-wider whitespace-nowrap pl-1 pt-0.5">Result</span>
 
                         {/* Actual formula content display */}
-                        <div className="flex-1 overflow-hidden">
-                            <code className="text-[#107C41] font-mono text-xs break-all whitespace-pre-wrap overflow-hidden text-ellipsis block">
+                        <div className="flex-1 overflow-auto max-h-[40vh] custom-scrollbar-premium">
+                            <code className="text-en-green font-mono text-xs break-all whitespace-pre-wrap block leading-relaxed">
                                 {formula}
                             </code>
                         </div>
@@ -177,7 +179,7 @@ export default function FormulaOutput({ onInvoke, onSave }) {
                             <button
                                 onClick={handleInsert}
                                 className={`p-1.5 transition-all rounded-full ${selectedCell
-                                    ? 'text-white/40 hover:text-[#0C7C59] hover:bg-[#0C7C59]/10'
+                                    ? 'text-white/40 hover:text-en-green hover:bg-en-green/10'
                                     : 'text-white/20 hover:text-white/60' // Enabled but dimmed
                                     }`}
                                 title={selectedCell ? "Insert into selected cell" : "Select a cell first"}
@@ -194,7 +196,7 @@ export default function FormulaOutput({ onInvoke, onSave }) {
                             </button>
                             <button
                                 onClick={handleCopy}
-                                className="p-1.5 text-white/40 hover:text-[#107C41] transition-all rounded-full hover:bg-[#107C41]/10"
+                                className="p-1.5 text-white/40 hover:text-en-green transition-all rounded-full hover:bg-en-green/10"
                                 title="Copy to Clipboard"
                             >
                                 {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} strokeWidth={2} />}

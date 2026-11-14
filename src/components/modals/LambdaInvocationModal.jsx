@@ -64,16 +64,16 @@ export default function LambdaInvocationModal({
             <div className={`
                 pointer-events-auto
                 w-full max-w-[400px]
-                bg-[#1e1e1e] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] 
-                border border-[#3e3e42] 
+                bg-ink-900 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] 
+                border border-ink-600 
                 overflow-hidden 
                 animate-in slide-in-from-top-4 duration-300
                 flex flex-col
             `}>
                 {/* Header */}
-                <div className="bg-[#252526] px-4 py-2 border-b border-[#3e3e42] flex items-center justify-between shrink-0">
+                <div className="bg-ink-850 px-4 py-2 border-b border-ink-600 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-3">
-                        <div className="p-1.5 bg-[#107C41]/20 rounded text-[#107C41]">
+                        <div className="p-1.5 bg-en-green/20 rounded text-en-green">
                             <Wand2 size={14} />
                         </div>
                         <div className="flex flex-col">
@@ -91,13 +91,13 @@ export default function LambdaInvocationModal({
                 </div>
 
                 {/* Body */}
-                <div className="p-3 space-y-4 max-h-[60vh] overflow-y-auto custom-scrollbar-premium bg-[#1e1e1e]">
+                <div className="p-3 space-y-4 max-h-[60vh] overflow-y-auto custom-scrollbar-premium bg-ink-900">
 
                     {/* Formula Preview */}
                     <div className="space-y-1.5">
                         <label className="text-[10px] font-bold text-white/30 uppercase tracking-widest pl-1">Function Definition</label>
-                        <div className="bg-[#252526] border border-[#3e3e42] rounded-lg p-3">
-                            <code className="text-[10px] font-mono text-[#107C41] block leading-relaxed break-all">
+                        <div className="bg-ink-850 border border-ink-600 rounded-lg p-3">
+                            <code className="text-[10px] font-mono text-en-green block leading-relaxed break-all">
                                 {formula}
                             </code>
                         </div>
@@ -108,7 +108,7 @@ export default function LambdaInvocationModal({
                         <label className="text-[10px] font-bold text-white/30 uppercase tracking-widest pl-1">Arguments</label>
 
                         {params.length === 0 ? (
-                            <div className="p-4 border border-dashed border-[#3e3e42] rounded-lg text-center text-white/20 text-xs italic">
+                            <div className="p-4 border border-dashed border-ink-600 rounded-lg text-center text-white/20 text-xs italic">
                                 No parameters found to test.
                             </div>
                         ) : (
@@ -123,11 +123,11 @@ export default function LambdaInvocationModal({
                                             <input
                                                 type="text"
                                                 className={`
-                                                    w-full bg-[#252526] border text-xs text-white px-3 py-1.5 rounded-md outline-none font-mono
+                                                    w-full bg-ink-850 border text-xs text-white px-3 py-1.5 rounded-md outline-none font-mono
                                                     transition-all
                                                     ${activePickingParam === param
-                                                        ? 'border-[#107C41] ring-1 ring-[#107C41]/50'
-                                                        : 'border-[#3e3e42] focus:border-[#107C41]'}
+                                                        ? 'border-en-green ring-1 ring-en-green/50'
+                                                        : 'border-ink-600 focus:border-en-green'}
                                                 `}
                                                 placeholder={`Value for ${param}`}
                                                 value={values[param] || ""}
@@ -148,7 +148,7 @@ export default function LambdaInvocationModal({
                                                 className={`
                                                     absolute right-1 top-1 bottom-1 px-2 rounded flex items-center justify-center transition-colors
                                                     ${activePickingParam === param
-                                                        ? 'bg-[#107C41] text-white hover:bg-[#0e6b37]'
+                                                        ? 'bg-en-green text-white hover:bg-en-green-deep'
                                                         : 'hover:bg-white/10 text-white/30 hover:text-white'}
                                                 `}
                                                 title="Pick from Grid"
@@ -164,7 +164,7 @@ export default function LambdaInvocationModal({
                 </div>
 
                 {/* Footer */}
-                <div className="p-2 bg-[#252526] border-t border-[#3e3e42] flex justify-end gap-2 shrink-0">
+                <div className="p-2 bg-ink-850 border-t border-ink-600 flex justify-end gap-2 shrink-0">
                     <button
                         onClick={onCancel}
                         className="px-3 py-1.5 rounded-md text-xs font-medium text-white/50 hover:bg-white/5 hover:text-white transition-colors"
@@ -177,8 +177,8 @@ export default function LambdaInvocationModal({
                         className={`
                             px-4 py-1.5 rounded-md text-xs font-bold text-white flex items-center gap-2 transition-all
                             ${params.length > 0 && params.some(p => !values[p])
-                                ? 'bg-[#3e3e42] text-white/30 cursor-not-allowed'
-                                : 'bg-[#107C41] hover:bg-[#0e6b37] shadow-lg shadow-green-900/20'}
+                                ? 'bg-ink-600 text-white/30 cursor-not-allowed'
+                                : 'bg-en-green hover:bg-en-green-deep shadow-lg shadow-green-900/20'}
                         `}
                     >
                         <Play size={10} fill="currentColor" />
@@ -188,7 +188,7 @@ export default function LambdaInvocationModal({
 
                 {/* Picking Indicator (Floating outside if needed, or inside) */}
                 {activePickingParam && (
-                    <div className="absolute top-2 right-12 bg-[#107C41] px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase tracking-wider animate-pulse pointer-events-none">
+                    <div className="absolute top-2 right-12 bg-en-green px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase tracking-wider animate-pulse pointer-events-none">
                         Picking...
                     </div>
                 )}

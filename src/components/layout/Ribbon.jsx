@@ -56,13 +56,13 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
             initial={{ y: -60, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -60, opacity: 0 }}
-            className="relative h-10 bg-[#2d2d30] border-b border-[#3e3e42] flex items-center px-2 gap-2 shadow-xl z-50 select-none"
+            className="relative h-10 bg-ink-800 border-b border-ink-600 flex items-center px-2 gap-2 shadow-xl z-50 select-none"
         >
             {/* Dedicated button for the Snippets Library */}
             <div className="relative">
                 <button
                     onClick={() => setShowSnippetPanel(!showSnippetPanel)}
-                    className={`flex items-center justify-center w-8 h-8 rounded-md transition-colors border ${showSnippetPanel ? 'bg-[#007AFF] text-white border-[#007AFF]' : 'bg-[#3e3e42] text-white/60 hover:text-white border-white/5 hover:bg-[#444]'}`}
+                    className={`flex items-center justify-center w-8 h-8 rounded-md transition-colors border ${showSnippetPanel ? 'bg-en-blue text-white border-en-blue' : 'bg-ink-600 text-white/60 hover:text-white border-white/5 hover:bg-ink-700'}`}
                     title="My Snippets Library"
                 >
                     <Book size={14} />
@@ -87,7 +87,7 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
             {/* Equals sign to start a formula */}
             <button
                 onClick={() => onSelectFormula('excel_start')}
-                className="flex items-center justify-center w-8 h-8 bg-white/5 hover:bg-white/10 rounded-md text-[#888] hover:text-white font-serif font-bold text-xl transition-colors cursor-pointer border border-white/5"
+                className="flex items-center justify-center w-8 h-8 bg-white/5 hover:bg-white/10 rounded-md text-ink-400 hover:text-white font-serif font-bold text-xl transition-colors cursor-pointer border border-white/5"
                 title="Insert Start Block"
             >
                 =
@@ -98,7 +98,7 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
                 <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="appearance-none bg-[#3e3e42] text-white/90 text-[11px] font-medium h-7 pl-3 pr-8 rounded-md border border-white/5 outline-none focus:border-[#007AFF] cursor-pointer"
+                    className="appearance-none bg-ink-600 text-white/90 text-[11px] font-medium h-7 pl-3 pr-8 rounded-md border border-white/5 outline-none focus:border-en-blue cursor-pointer"
                 >
                     <option value="all">All Categories</option>
                     {library.categories.map(cat => (
@@ -116,7 +116,7 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
                     placeholder="Search Formula"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full bg-[#3e3e42] text-white/90 text-[11px] h-7 pl-8 pr-3 rounded-md border border-white/5 outline-none focus:border-[#007AFF] placeholder:text-gray-500 transition-all"
+                    className="w-full bg-ink-600 text-white/90 text-[11px] h-7 pl-8 pr-3 rounded-md border border-white/5 outline-none focus:border-en-blue placeholder:text-gray-500 transition-all"
                 />
             </div>
 
@@ -138,8 +138,8 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
                             }}
                             className={`flex-shrink-0 px-2 py-1 rounded text-[11px] font-medium transition-colors border whitespace-nowrap
                                 ${activeFormula?.id === item.id
-                                    ? 'bg-[#007AFF] text-white border-[#007AFF]'
-                                    : 'bg-[#333] hover:bg-[#444] text-[#ccc] hover:text-white border-white/5'}
+                                    ? 'bg-en-blue text-white border-en-blue'
+                                    : 'bg-ink-750 hover:bg-ink-700 text-ink-200 hover:text-white border-white/5'}
                             `}
                             title={item.tooltip}
                         >
@@ -160,7 +160,7 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
                                 e.target.value = "" // Reset selection
                             }
                         }}
-                        className="appearance-none bg-[#333] hover:bg-[#444] text-white/90 text-[11px] font-medium h-7 pl-3 pr-8 rounded-md border border-white/5 outline-none focus:border-[#007AFF] cursor-pointer"
+                        className="appearance-none bg-ink-750 hover:bg-ink-700 text-white/90 text-[11px] font-medium h-7 pl-3 pr-8 rounded-md border border-white/5 outline-none focus:border-en-blue cursor-pointer"
                     >
                         {DATA_TYPES.map((type, idx) => (
                             <option key={idx} value={type.block || ""}>{type.label}</option>
@@ -181,7 +181,7 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
                                 e.target.value = "" // Reset selection
                             }
                         }}
-                        className="appearance-none bg-[#333] hover:bg-[#444] text-white/90 text-[11px] font-medium h-7 pl-3 pr-8 rounded-md border border-white/5 outline-none focus:border-[#007AFF] cursor-pointer"
+                        className="appearance-none bg-ink-750 hover:bg-ink-700 text-white/90 text-[11px] font-medium h-7 pl-3 pr-8 rounded-md border border-white/5 outline-none focus:border-en-blue cursor-pointer"
                     >
                         {OPERATION_TYPES.map((type, idx) => (
                             <option key={idx} value={type.block || ""}>{type.label}</option>
@@ -197,7 +197,7 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
             <div className="relative">
                 <button
                     onClick={() => setIsPasting(!isPasting)}
-                    className={`w-7 h-7 flex items-center justify-center rounded transition-colors ${isPasting ? 'bg-[#007AFF] text-white' : 'text-[#FF9F0A] hover:bg-[#FF9F0A]/10'
+                    className={`w-7 h-7 flex items-center justify-center rounded transition-colors ${isPasting ? 'bg-en-blue text-white' : 'text-en-amber hover:bg-en-amber/10'
                         }`}
                     title="Decode Formula"
                 >
@@ -211,7 +211,7 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
                             initial={{ width: 0, opacity: 0 }}
                             animate={{ width: 280, opacity: 1 }}
                             exit={{ width: 0, opacity: 0 }}
-                            className="absolute right-0 top-full mt-2 h-10 bg-[#252526] border border-[#3e3e42] rounded-lg shadow-2xl flex items-center overflow-hidden"
+                            className="absolute right-0 top-full mt-2 h-10 bg-ink-850 border border-ink-600 rounded-lg shadow-2xl flex items-center overflow-hidden"
                         >
                             <input
                                 autoFocus
@@ -224,7 +224,7 @@ export default function Ribbon({ onClose, onDecompile, onSelectFormula, onLoadSn
                             />
                             <button
                                 onClick={handleDecompile}
-                                className="h-full px-3 hover:bg-[#333] text-[#007AFF] transition-colors border-l border-[#3e3e42]"
+                                className="h-full px-3 hover:bg-ink-750 text-en-blue transition-colors border-l border-ink-600"
                             >
                                 <Check size={14} />
                             </button>

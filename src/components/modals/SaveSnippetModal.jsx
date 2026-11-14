@@ -21,7 +21,7 @@ export default function SaveSnippetModal({ onClose, onSave, defaultName }) {
                 className={`
                     pointer-events-auto
                     w-[340px]
-                    bg-[#18181b]/90 backdrop-blur-xl
+                    bg-ink-900/90 backdrop-blur-xl
                     rounded-2xl 
                     border border-white/10 
                     shadow-2xl 
@@ -47,7 +47,7 @@ export default function SaveSnippetModal({ onClose, onSave, defaultName }) {
                                 placeholder="Name e.g. 'VAT Calc'"
                                 value={name}
                                 onChange={e => setName(e.target.value)}
-                                className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#007AFF]/50 focus:bg-white/10 transition-all"
+                                className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-en-blue/50 focus:bg-white/10 transition-all"
                                 autoFocus
                             />
                         </div>
@@ -56,7 +56,7 @@ export default function SaveSnippetModal({ onClose, onSave, defaultName }) {
                                 placeholder="Description (Optional)"
                                 value={description}
                                 onChange={e => setDescription(e.target.value)}
-                                className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#007AFF]/50 focus:bg-white/10 transition-all resize-none h-16"
+                                className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-en-blue/50 focus:bg-white/10 transition-all resize-none h-16"
                             />
                         </div>
 
@@ -72,7 +72,7 @@ export default function SaveSnippetModal({ onClose, onSave, defaultName }) {
                             <button
                                 type="submit"
                                 disabled={!name.trim()}
-                                className="bg-[#007AFF] text-white px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-[#0062cc] disabled:opacity-50 transition-colors shadow-lg shadow-blue-500/20"
+                                className="bg-en-blue text-white px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-[#0062cc] disabled:opacity-50 transition-colors shadow-lg shadow-blue-500/20"
                             >
                                 Save
                             </button>

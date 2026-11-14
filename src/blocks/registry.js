@@ -311,12 +311,12 @@ export function registerBlocks() {
     // I've included explicit LPAREN / RPAREN / COMMA blocks for when disjoint tokens are needed.
     // (Usually discouraged in Blockly but I've included them as types)
     Blockly.Blocks['excel_lparen'] = {
-        init: function () { this.appendDummyInput().appendField("("); this.setOutput(true, "Any"); this.setColour("#888"); }
+        init: function () { this.appendDummyInput().appendField("("); this.setOutput(true, "Any"); this.setColour("#7F8AA3"); }
     };
     javascriptGenerator.forBlock['excel_lparen'] = function () { return ["(", javascriptGenerator.ORDER_ATOMIC]; };
 
     Blockly.Blocks['excel_rparen'] = {
-        init: function () { this.appendDummyInput().appendField(")"); this.setOutput(true, "Any"); this.setColour("#888"); }
+        init: function () { this.appendDummyInput().appendField(")"); this.setOutput(true, "Any"); this.setColour("#7F8AA3"); }
     };
     javascriptGenerator.forBlock['excel_rparen'] = function () { return [")", javascriptGenerator.ORDER_ATOMIC]; };
 

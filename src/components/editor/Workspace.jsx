@@ -456,7 +456,7 @@ const Workspace = forwardRef((props, ref) => {
                             const centerX = rect.left + (rect.width / 2)
                             const centerY = rect.top + (rect.height / 2)
 
-                            const wsPoint = Blockly.utils.screenToWsCoordinates(
+                            const wsPoint = Blockly.utils.svgMath.screenToWsCoordinates(
                                 ws,
                                 new Blockly.utils.Coordinate(centerX, centerY)
                             )
@@ -596,7 +596,7 @@ const Workspace = forwardRef((props, ref) => {
             grid: {
                 spacing: 40,
                 length: 1,
-                colour: 'rgba(255, 255, 255, 0.1)', // Subtle light grey (10% opacity)
+                colour: 'rgba(148, 170, 220, 0.14)', // Subtle blue-grey dots on the ink background
                 snap: true
             },
             zoom: {
@@ -1360,7 +1360,7 @@ const Workspace = forwardRef((props, ref) => {
 
     return (
         <div
-            className="flex-1 relative bg-[#1e1e1e]"
+            className="flex-1 relative bg-ink-900"
             onMouseDownCapture={handleGestureStart}
             onMouseMove={handleGestureMove}
             onMouseUp={handleGestureEnd}
@@ -1378,14 +1378,14 @@ const Workspace = forwardRef((props, ref) => {
                         y1={gestureWire.startY}
                         x2={gestureWire.currentX}
                         y2={gestureWire.currentY}
-                        stroke="#007AFF"
+                        stroke="#0A84FF"
                         strokeWidth="4"
                         strokeDasharray="5,5"
                         strokeLinecap="round"
                     >
                         <animate attributeName="stroke-dashoffset" from="10" to="0" dur="0.2s" repeatCount="indefinite" />
                     </line>
-                    <circle cx={gestureWire.currentX} cy={gestureWire.currentY} r="6" fill="#007AFF" />
+                    <circle cx={gestureWire.currentX} cy={gestureWire.currentY} r="6" fill="#0A84FF" />
                 </svg>
             )}
 
@@ -1441,7 +1441,7 @@ const Workspace = forwardRef((props, ref) => {
                                 ? 300 * (blocklyDiv.current.getBoundingClientRect().height / blocklyDiv.current.getBoundingClientRect().width)
                                 : 200
                         }}
-                        className="absolute bottom-24 right-6 bg-[#1e1e1e] border border-white/10 rounded-xl shadow-2xl z-30 overflow-hidden flex flex-col"
+                        className="absolute bottom-24 right-6 bg-ink-900 border border-white/10 rounded-xl shadow-2xl z-30 overflow-hidden flex flex-col"
                     >
                         {/* Map Container */}
                         <div className="flex-1 relative bg-black/20 group">
@@ -1475,13 +1475,13 @@ const Workspace = forwardRef((props, ref) => {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 10 }}
-                        className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-[#2d2d30]/90 backdrop-blur-md border border-white/5 pr-2 pl-4 py-1.5 rounded-full shadow-2xl flex items-center gap-4 z-50 pointer-events-auto"
+                        className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-ink-800/90 backdrop-blur-md border border-white/5 pr-2 pl-4 py-1.5 rounded-full shadow-2xl flex items-center gap-4 z-50 pointer-events-auto"
                     >
                         <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest pl-1">Formula in {selectedCell?.ref}</span>
                         <div className="h-3 w-px bg-white/10" />
                         <button
                             onClick={handleManualSync}
-                            className="text-[11px] font-bold text-[#107C41] hover:text-[#107C41]/80 transition-colors"
+                            className="text-[11px] font-bold text-en-green hover:text-en-green/80 transition-colors"
                         >
                             en8blor It!
                         </button>
@@ -1519,11 +1519,11 @@ const Workspace = forwardRef((props, ref) => {
                             left: paletteTarget.pos.x,
                             top: paletteTarget.pos.y - 65, // Good separation
                         }}
-                        className="flex items-center gap-0.5 bg-[#1a1a1b]/95 backdrop-blur-2xl border border-white/10 p-0.5 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-[100] group cursor-grab active:cursor-grabbing"
+                        className="flex items-center gap-0.5 bg-ink-900/95 backdrop-blur-2xl border border-white/10 p-0.5 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-[100] group cursor-grab active:cursor-grabbing"
                     >
                         <div className="flex items-center gap-1.5 pl-2 pr-1.5 border-r border-white/5 mr-0.5 pointer-events-none">
                             <MousePointer2 size={11} className="text-white/20" />
-                            <Boxes size={12} className="text-[#107C41]" />
+                            <Boxes size={12} className="text-en-green" />
                             <span className="text-[9px] font-bold text-white/40 uppercase tracking-widest">Inject</span>
                         </div>
 
@@ -1576,7 +1576,7 @@ const Workspace = forwardRef((props, ref) => {
 
                                     newBlock.select()
                                 }}
-                                className="flex flex-col items-center justify-center w-7 h-7 hover:bg-white/10 text-white/40 hover:text-[#107C41] rounded-lg transition-all relative"
+                                className="flex flex-col items-center justify-center w-7 h-7 hover:bg-white/10 text-white/40 hover:text-en-green rounded-lg transition-all relative"
                                 title={opt.label}
                             >
                                 {opt.icon}

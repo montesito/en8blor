@@ -11,13 +11,13 @@ export default function SettingsPanel({ onClose }) {
             initial={{ x: -100, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -100, opacity: 0 }}
-            className="absolute top-14 left-16 bottom-4 w-96 bg-[#18181b] border border-white/10 rounded-2xl shadow-2xl z-[50] flex flex-col overflow-hidden"
+            className="absolute top-14 left-16 bottom-4 w-96 bg-ink-900 border border-white/10 rounded-2xl shadow-2xl z-[50] flex flex-col overflow-hidden"
         >
             {/* Header */}
             <div className="p-6 pb-4 border-b border-white/5 flex items-start justify-between bg-white/[0.02]">
                 <div>
                     <h2 className="text-xl font-heading font-bold text-white tracking-tight flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-[#107C41]"></span>
+                        <span className="w-2 h-2 rounded-full bg-en-green"></span>
                         Settings
                     </h2>
                     <p className="text-[10px] text-white/40 uppercase tracking-widest mt-1 font-medium pl-4">Application Preferences</p>
@@ -45,7 +45,7 @@ export default function SettingsPanel({ onClose }) {
                                 key={lang}
                                 onClick={toggleLanguage}
                                 className={`group py-3 px-4 rounded-xl border transition-all text-xs font-bold uppercase tracking-wider flex items-center justify-between ${language === lang
-                                        ? "bg-[#107C41] border-[#107C41] text-white shadow-[0_4px_12px_rgba(16,124,65,0.3)]"
+                                        ? "bg-en-green border-en-green text-white shadow-[0_4px_12px_rgba(18,179,124,0.3)]"
                                         : "bg-white/5 border-white/5 text-white/40 hover:bg-white/10 hover:text-white/80"
                                     }`}
                             >
@@ -70,7 +70,7 @@ export default function SettingsPanel({ onClose }) {
                                 key={sep}
                                 onClick={() => setSeparator(sep)}
                                 className={`group py-3 px-4 rounded-xl border transition-all font-mono text-lg flex items-center justify-center ${separator === sep
-                                        ? "bg-white/10 border-[#107C41] text-[#107C41] shadow-[0_0_15px_rgba(16,124,65,0.2)]"
+                                        ? "bg-white/10 border-en-green text-en-green shadow-[0_0_15px_rgba(18,179,124,0.2)]"
                                         : "bg-white/5 border-white/5 text-white/30 hover:bg-white/10 hover:text-white/80"
                                     }`}
                             >

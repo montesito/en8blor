@@ -92,15 +92,20 @@ export function syncFormulaToBlocks(workspace, formula, shouldClear = true) {
                 const centerX = rect.left + (rect.width / 2);
                 const centerY = rect.top + (rect.height / 2);
 
-                const wsPoint = Blockly.utils.screenToWsCoordinates(
+                const wsPoint = Blockly.utils.svgMath.screenToWsCoordinates(
                     workspace,
                     new Blockly.utils.Coordinate(centerX, centerY)
                 );
 
-                // If clearing, center exactly
+                // If clearing, anchor the formula near the top-left of the visible area so
+                // large formulas grow into view instead of off-screen
                 if (shouldClear) {
-                    targetX = wsPoint.x - 20; // 20px offset approx
-                    targetY = wsPoint.y - 20;
+                    const anchor = Blockly.utils.svgMath.screenToWsCoordinates(
+                        workspace,
+                        new Blockly.utils.Coordinate(rect.left + 90, rect.top + 70)
+                    );
+                    targetX = anchor.x;
+                    targetY = anchor.y;
                 } else {
                     // Find non-overlapping spot below center-ish
                     // (Simplified vertical stack logic roughly below the center view)

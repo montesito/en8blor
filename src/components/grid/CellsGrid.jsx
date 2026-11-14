@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { flushSync } from 'react-dom'
 import { X, Table as TableIcon, Upload, FilePlus, ShieldCheck, MoreHorizontal, Trash2, Plus, ChevronLeft, ChevronRight, ChevronUp, Search, LayoutGrid, Edit2, Tag } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/store/useAppStore'
@@ -10,6 +11,8 @@ const DEFAULT_COL_WIDTH = 80
 const DEFAULT_ROW_HEIGHT = 24
 const GRID_ROWS = 1000
 const GRID_COLS = 100
+
+const isTextEditor = (el) => el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA'
 
 const blankRows = () => Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(''))
 
@@ -340,7 +343,9 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
     }, [rows])
 
     const setCellValue = useCallback((r, c, value) => {
-        const newRows = [...rows]
+        // Start from the latest store rows (not this render's copy) so two quick
+        // commits can never overwrite each other
+        const newRows = [...(useAppStore.getState().gridData?.rows || rows)]
         if (!newRows[r]) newRows[r] = Array(gridCols).fill('')
         newRows[r] = [...newRows[r]]
         newRows[r][c] = value
@@ -434,9 +439,12 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
         if (onCellSelect) onCellSelect(ref)
         if (onSelectionChange) onSelectionChange({ row: r, col: c, ref, value: val })
 
-        // 4. Focus Grid Cell (UI)
+        // 4. Focus Grid Cell (UI). Focus right away when the cell is already rendered so
+        // keys typed immediately after Enter/Tab aren't lost; retry after layout otherwise.
+        document.getElementById(`cell-${r}-${c}`)?.focus()
         requestAnimationFrame(() => {
-            document.getElementById(`cell-${r}-${c}`)?.focus()
+            // Don't steal focus if the user already started typing into an editor
+            if (!isTextEditor(document.activeElement)) document.getElementById(`cell-${r}-${c}`)?.focus()
             scrollToCell(r, c)
         })
     }
@@ -741,9 +749,19 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
             e.preventDefault()
             next = { row: r, col: e.shiftKey ? Math.max(0, c - 1) : Math.min(gridCols - 1, c + 1) }
         } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            // Start typing - replace cell content
-            setEditingCell({ row: r, col: c })
-            setEditValue(e.key)
+            // Start typing - replace cell content. preventDefault so this same key isn't
+            // also delivered to the input once it receives focus (which doubled it).
+            e.preventDefault()
+            // Enter edit mode synchronously and focus the input right away, so the
+            // following keystrokes land in it (no keys lost while waiting for an effect)
+            flushSync(() => {
+                setEditingCell({ row: r, col: c })
+                setEditValue(e.key)
+            })
+            if (inputRef.current) {
+                inputRef.current.focus()
+                inputRef.current.setSelectionRange(e.key.length, e.key.length)
+            }
         }
 
         if (next) {
@@ -763,10 +781,9 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
     const handleInputKeyDown = (e) => {
         if (e.key === 'Enter') {
             e.preventDefault()
-            commitEdit()
+            // Commit synchronously so the next keystroke never sees a stale "editing" state
+            flushSync(() => commitEdit())
             const nextRow = Math.min(gridRows - 1, selectedCell.row + 1)
-            e.target.blur()
-            // Delay selection to allow commit state to settle... No, commit is sync-ish.
             selectCell(nextRow, selectedCell.col)
 
         } else if (e.key === 'Escape') {
@@ -778,7 +795,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
             })
         } else if (e.key === 'Tab') {
             e.preventDefault()
-            commitEdit()
+            flushSync(() => commitEdit())
             const nextCol = e.shiftKey ? Math.max(0, selectedCell.col - 1) : Math.min(gridCols - 1, selectedCell.col + 1)
             selectCell(selectedCell.row, nextCol)
         }
@@ -786,11 +803,16 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
 
     useEffect(() => {
         if (editingCell && inputRef.current) {
+            // Already focused (typing-to-edit focuses synchronously)
+            if (document.activeElement === inputRef.current) return
             // Avoid stealing focus if the Formula Bar is being edited.
             if (document.activeElement?.tagName === 'TEXTAREA') return
 
             inputRef.current.focus()
-            inputRef.current.select()
+            // Caret at the end (like Excel). Selecting all used to make the 2nd typed
+            // character replace the 1st one when editing started by typing.
+            const len = inputRef.current.value.length
+            inputRef.current.setSelectionRange(len, len)
         }
     }, [editingCell])
 
@@ -864,7 +886,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
 
         const highlights = []
         // Use Unified Green Styling for the highlights throughout the grid.
-        const colors = ['#107C41']
+        const colors = ['#12B37C']
         let colorIdx = 0
 
         // Regex for Ranges (A1:B2) or Single Cells (A1)
@@ -971,7 +993,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
             }
         }
 
-        const BLOCK_HIGHLIGHT_COLOR = '#107C41'
+        const BLOCK_HIGHLIGHT_COLOR = '#12B37C'
         const activeHighlightColor = formulaHighlightColor || (isHighlighted && !isSelected ? BLOCK_HIGHLIGHT_COLOR : null)
 
         return (
@@ -979,11 +1001,11 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                 key={`${row}-${col}`}
                 id={`cell-${row}-${col}`}
                 tabIndex={0}
-                className={`absolute border-r border-b border-[#3e3e42] bg-[#1e1e1e] flex items-center px-1 text-[10px] select-none pointer-events-auto font-mono transition-colors duration-150
-                    ${isSelected ? 'ring-2 ring-[#107C41] z-20 bg-[#2a2d2e]'
+                className={`absolute border-r border-b border-ink-600 bg-ink-900 flex items-center px-1 text-[10px] select-none pointer-events-auto font-mono transition-colors duration-150
+                    ${isSelected ? 'ring-2 ring-en-green z-20 bg-ink-800'
                         : isHighlighted ? 'z-10'
-                            : inRange ? 'bg-[#264f78]'
-                                : 'hover:bg-[#252526]'}
+                            : inRange ? 'bg-en-blue/20'
+                                : 'hover:bg-ink-850'}
                     ${isNumber ? 'justify-end text-right' : 'justify-start text-left'}
                 `}
                 style={{
@@ -1012,7 +1034,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                         className="w-full h-full outline-none px-1 bg-transparent text-white text-[10px] font-mono"
                     />
                 ) : (
-                    <span className="truncate w-full text-[#ccc]" title={value}>
+                    <span className="truncate w-full text-ink-200" title={value}>
                         {displayValue}
                     </span>
                 )}
@@ -1125,19 +1147,19 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
     const currentVal = editingCell ? editValue : getCellValue(selectedCell.row, selectedCell.col)
 
     return (
-        <div className={`h-full flex flex-col bg-[#252526] border-[#3e3e42] relative ${isLeft ? 'border-r' : 'border-l'}`} style={{ width }}>
+        <div className={`h-full flex flex-col bg-ink-850 border-ink-600 relative ${isLeft ? 'border-r' : 'border-l'}`} style={{ width }}>
             {/* Horizontal Resize Handle */}
             <div
-                className={`absolute top-0 bottom-0 w-1 cursor-col-resize hover:bg-[#107C41] z-50 transition-colors ${isLeft ? 'right-0' : 'left-0'}`}
+                className={`absolute top-0 bottom-0 w-1 cursor-col-resize hover:bg-en-green z-50 transition-colors ${isLeft ? 'right-0' : 'left-0'}`}
                 onMouseDown={startPanelResize}
             />
 
             {/* Header */}
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#3e3e42] bg-[#2d2d30] shrink-0 gap-2">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-ink-600 bg-ink-800 shrink-0 gap-2">
                 {/* Title - Fixed */}
                 <div className="flex items-center gap-2 flex-shrink-0">
-                    <TableIcon size={14} className="text-[#107C41]" />
-                    <span className="text-[10px] font-bold text-[#ccc] uppercase tracking-widest">Grid Editor</span>
+                    <TableIcon size={14} className="text-en-green" />
+                    <span className="text-[10px] font-bold text-ink-200 uppercase tracking-widest">Grid Editor</span>
                 </div>
 
                 {/* Scrollable Toolboxes Container */}
@@ -1194,7 +1216,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                         {/* 1) Create New */}
                         <button
                             onClick={onToggleRangeModal}
-                            className="p-1.5 hover:bg-white/5 rounded-md text-[#FF9F0A] hover:bg-[#FF9F0A]/10 transition-all"
+                            className="p-1.5 hover:bg-white/5 rounded-md text-en-amber hover:bg-en-amber/10 transition-all"
                             title="New Named Range"
                         >
                             <Tag size={13} />
@@ -1223,7 +1245,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                             <>
                                 <div className="fixed inset-0 z-40" onClick={() => setIsRangeListOpen(false)} />
                                 <div
-                                    className="fixed w-40 bg-[#1e1e1e] border border-[#3e3e42] rounded-lg shadow-2xl z-50 overflow-hidden flex flex-col max-h-64"
+                                    className="fixed w-40 bg-ink-900 border border-ink-600 rounded-lg shadow-2xl z-50 overflow-hidden flex flex-col max-h-64"
                                     style={{ top: dropdownPos.top, left: dropdownPos.left }}
                                 >
                                     {filteredRanges.length === 0 ? (
@@ -1240,7 +1262,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                                                     }}
                                                 >
                                                     <div className="flex items-center justify-between pr-14">
-                                                        <span className="text-[10px] font-bold text-[#FF9F0A] truncate" title={range.name}>{range.name}</span>
+                                                        <span className="text-[10px] font-bold text-en-amber truncate" title={range.name}>{range.name}</span>
                                                     </div>
                                                     <span className="absolute top-2 right-1 text-[8px] text-white/30 uppercase border border-white/10 px-1 rounded">{range.scope}</span>
 
@@ -1268,26 +1290,26 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
 
                 {/* Export Status Label */}
                 {exportStatus === 'success' && (
-                    <span className="text-[10px] text-[#107C41] font-bold tracking-wide animate-pulse bg-[#107C41]/10 px-2 py-0.5 rounded border border-[#107C41]/20">
+                    <span className="text-[10px] text-en-green font-bold tracking-wide animate-pulse bg-en-green/10 px-2 py-0.5 rounded border border-en-green/20">
                         Exported
                     </span>
                 )}
 
-                <button onClick={onClose} className="p-1 hover:bg-white/10 rounded text-[#888] hover:text-white transition-colors shrink-0">
+                <button onClick={onClose} className="p-1 hover:bg-white/10 rounded text-ink-400 hover:text-white transition-colors shrink-0">
                     <X size={14} />
                 </button>
             </div>
 
             {/* Formula Bar */}
-            <div className="flex flex-col border-b border-[#3e3e42] bg-[#2d2d30] shrink-0" style={{ height: formulaBarHeight }}>
+            <div className="flex flex-col border-b border-ink-600 bg-ink-800 shrink-0" style={{ height: formulaBarHeight }}>
                 <div className="flex items-stretch gap-0 flex-1">
-                    <div className="w-24 border-r border-[#3e3e42] flex items-center justify-center bg-[#1e1e1e] text-[#ccc] text-[10px] font-mono px-2 select-none truncate">
+                    <div className="w-24 border-r border-ink-600 flex items-center justify-center bg-ink-900 text-ink-200 text-[10px] font-mono px-2 select-none truncate">
                         {cellName}
                     </div>
-                    <div className="flex items-center px-2 bg-[#252526] border-r border-[#3e3e42]">
-                        <span className="text-[10px] font-serif italic font-bold text-[#888] select-none">fx</span>
+                    <div className="flex items-center px-2 bg-ink-850 border-r border-ink-600">
+                        <span className="text-[10px] font-serif italic font-bold text-ink-400 select-none">fx</span>
                     </div>
-                    <div className="flex-1 bg-[#1e1e1e] relative">
+                    <div className="flex-1 bg-ink-900 relative">
                         <textarea
                             value={currentVal}
                             onFocus={() => {
@@ -1306,16 +1328,16 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                                     setSelectedCell({ row: nextRow, col: selectedCell.col })
                                     requestAnimationFrame(() => {
                                         scrollToCell(nextRow, selectedCell.col)
-                                        document.getElementById(`cell-${nextRow}-${selectedCell.col}`)?.focus()
+                                        if (!isTextEditor(document.activeElement)) document.getElementById(`cell-${nextRow}-${selectedCell.col}`)?.focus()
                                     })
                                 }
                             }}
-                            className="absolute inset-0 w-full h-full bg-transparent text-[#ccc] text-[10px] font-mono px-3 pt-[6px] focus:outline-none resize-none overflow-y-auto custom-scrollbar-premium"
+                            className="absolute inset-0 w-full h-full bg-transparent text-ink-200 text-[10px] font-mono px-3 pt-[6px] focus:outline-none resize-none overflow-y-auto custom-scrollbar-premium"
                         />
                     </div>
                 </div>
                 <div
-                    className="h-[4px] cursor-row-resize hover:bg-[#107C41] transition-colors flex items-center justify-center bg-[#3e3e42]/30 group/fbresizer"
+                    className="h-[4px] cursor-row-resize hover:bg-en-green transition-colors flex items-center justify-center bg-ink-600/30 group/fbresizer"
                     onMouseDown={(e) => {
                         const startY = e.clientY, startH = formulaBarHeight
                         const onMove = (me) => setFormulaBarHeight(Math.max(36, Math.min(400, startH + (me.clientY - startY))))
@@ -1328,42 +1350,42 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
             </div>
 
             {/* Main grid area */}
-            <div className="flex-1 overflow-auto custom-scrollbar-premium relative bg-[#1e1e1e]" ref={gridRef} onScroll={handleScroll}>
+            <div className="flex-1 overflow-auto custom-scrollbar-premium relative bg-ink-900" ref={gridRef} onScroll={handleScroll}>
                 <div style={{ width: colOffsets[gridCols] + HEADER_SIZE, height: rowOffsets[gridRows] + HEADER_SIZE, position: 'relative' }}>
                     {/* Corner cell */}
-                    <div className="sticky top-0 left-0 bg-[#2d2d30] border-r border-b border-[#3e3e42] z-50 flex items-center justify-center" style={{ width: HEADER_SIZE, height: HEADER_SIZE }}>
-                        <div className="w-1 h-1 bg-[#444] rounded-full"></div>
+                    <div className="sticky top-0 left-0 bg-ink-800 border-r border-b border-ink-600 z-50 flex items-center justify-center" style={{ width: HEADER_SIZE, height: HEADER_SIZE }}>
+                        <div className="w-1 h-1 bg-ink-700 rounded-full"></div>
                     </div>
 
                     {/* Sticky column headers (A, B, C...) */}
-                    <div className="sticky top-0 z-40 bg-[#252526]" style={{ height: HEADER_SIZE, marginLeft: HEADER_SIZE, marginTop: -HEADER_SIZE, width: colOffsets[gridCols] }}>
+                    <div className="sticky top-0 z-40 bg-ink-850" style={{ height: HEADER_SIZE, marginLeft: HEADER_SIZE, marginTop: -HEADER_SIZE, width: colOffsets[gridCols] }}>
                         {Array.from({ length: visibleSelection.cEnd - visibleSelection.cStart }, (_, i) => {
                             const col = visibleSelection.cStart + i
                             return (
                                 <div
                                     key={col}
-                                    className={`absolute border-r border-b border-[#3e3e42] flex items-center justify-center text-[10px] font-bold ${selectedCell.col === col ? 'bg-[#333] text-[#107C41]' : 'bg-[#252526] text-[#858585]'}`}
+                                    className={`absolute border-r border-b border-ink-600 flex items-center justify-center text-[10px] font-bold ${selectedCell.col === col ? 'bg-ink-750 text-en-green' : 'bg-ink-850 text-ink-400'}`}
                                     style={{ left: colOffsets[col], width: getColWidth(col), height: HEADER_SIZE }}
                                 >
                                     {cols[col]}
-                                    <div className="absolute right-0 top-0 bottom-0 w-2 cursor-col-resize hover:bg-[#107C41] z-10" onMouseDown={(e) => handleResizeStart('col', col, e)} />
+                                    <div className="absolute right-0 top-0 bottom-0 w-2 cursor-col-resize hover:bg-en-green z-10" onMouseDown={(e) => handleResizeStart('col', col, e)} />
                                 </div>
                             )
                         })}
                     </div>
 
                     {/* Sticky row headers (1, 2, 3...) */}
-                    <div className="sticky left-0 z-40 bg-[#252526]" style={{ width: HEADER_SIZE, height: rowOffsets[gridRows] }}>
+                    <div className="sticky left-0 z-40 bg-ink-850" style={{ width: HEADER_SIZE, height: rowOffsets[gridRows] }}>
                         {Array.from({ length: visibleSelection.rEnd - visibleSelection.rStart }, (_, i) => {
                             const row = visibleSelection.rStart + i
                             return (
                                 <div
                                     key={row}
-                                    className={`absolute border-b border-r border-[#3e3e42] flex items-center justify-center text-[10px] font-bold ${selectedCell.row === row ? 'bg-[#333] text-[#107C41]' : 'bg-[#252526] text-[#858585]'}`}
+                                    className={`absolute border-b border-r border-ink-600 flex items-center justify-center text-[10px] font-bold ${selectedCell.row === row ? 'bg-ink-750 text-en-green' : 'bg-ink-850 text-ink-400'}`}
                                     style={{ top: rowOffsets[row], height: getRowHeight(row), width: HEADER_SIZE }}
                                 >
                                     {row + 1}
-                                    <div className="absolute bottom-0 left-0 right-0 h-2 cursor-row-resize hover:bg-[#107C41] z-10" onMouseDown={(e) => handleResizeStart('row', row, e)} />
+                                    <div className="absolute bottom-0 left-0 right-0 h-2 cursor-row-resize hover:bg-en-green z-10" onMouseDown={(e) => handleResizeStart('row', row, e)} />
                                 </div>
                             )
                         })}
@@ -1381,7 +1403,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                 <motion.div
                     layout
                     transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                    className="bg-[#1e1e1e]/80 backdrop-blur-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] overflow-hidden"
+                    className="bg-ink-900/80 backdrop-blur-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] overflow-hidden"
                     style={{ borderRadius: 24 }}
                 >
                     {isSheetListOpen ? (
@@ -1445,13 +1467,13 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                                             className={`
                                                 p-2 rounded-lg border text-left transition-all relative overflow-hidden group cursor-pointer
                                                 ${activeSheetIndex === i
-                                                    ? 'bg-[#107C41]/20 border-[#107C41] text-white'
-                                                    : 'bg-white/5 border-transparent hover:bg-white/10 text-[#ccc]'
+                                                    ? 'bg-en-green/20 border-en-green text-white'
+                                                    : 'bg-white/5 border-transparent hover:bg-white/10 text-ink-200'
                                                 }
                                             `}
                                         >
                                             <div className="flex items-center gap-2 mb-1">
-                                                <LayoutGrid size={10} className={activeSheetIndex === i ? 'text-[#107C41]' : 'text-white/20'} />
+                                                <LayoutGrid size={10} className={activeSheetIndex === i ? 'text-en-green' : 'text-white/20'} />
 
                                                 {renamingSheetIndex === i ? (
                                                     <input
@@ -1463,7 +1485,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                                                             if (e.key === 'Enter') handleRenameSheet(i, e.currentTarget.value)
                                                             if (e.key === 'Escape') setRenamingSheetIndex(null)
                                                         }}
-                                                        className="bg-transparent border-b border-[#107C41] outline-none text-[10px] font-bold text-white w-full"
+                                                        className="bg-transparent border-b border-en-green outline-none text-[10px] font-bold text-white w-full"
                                                     />
                                                 ) : (
                                                     <span
@@ -1497,7 +1519,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                                             {activeSheetIndex === i && (
                                                 <motion.div
                                                     layoutId="activeGlow"
-                                                    className="absolute inset-0 bg-[#107C41]/10 blur-xl z-0"
+                                                    className="absolute inset-0 bg-en-green/10 blur-xl z-0"
                                                 />
                                             )}
                                         </div>
@@ -1508,9 +1530,9 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                             {/* Footer Action */}
                             <button
                                 onClick={handleAddSheet}
-                                className="flex items-center justify-center gap-2 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] text-[#888] hover:text-white transition-all border border-transparent hover:border-white/5 group"
+                                className="flex items-center justify-center gap-2 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] text-ink-400 hover:text-white transition-all border border-transparent hover:border-white/5 group"
                             >
-                                <div className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-[#107C41] group-hover:text-white transition-colors">
+                                <div className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-en-green group-hover:text-white transition-colors">
                                     <Plus size={10} />
                                 </div>
                                 <span>Create New Sheet</span>
@@ -1524,14 +1546,14 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                             className="flex items-center p-1.5 gap-1"
                         >
                             {/* Sheet Count Badge */}
-                            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-[#107C41]/10 border border-[#107C41]/20 text-[#107C41] text-[10px] font-bold mr-1 shadow-[0_0_12px_rgba(16,124,65,0.15)] backdrop-blur-md select-none" title="Total sheets">
+                            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-en-green/10 border border-en-green/20 text-en-green text-[10px] font-bold mr-1 shadow-[0_0_12px_rgba(18,179,124,0.15)] backdrop-blur-md select-none" title="Total sheets">
                                 {sheets.length}
                             </div>
 
                             <button
                                 onClick={() => switchSheet(Math.max(0, activeSheetIndex - 1))}
                                 disabled={activeSheetIndex === 0}
-                                className="w-8 h-8 flex items-center justify-center rounded-full text-[#888] hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all active:scale-90"
+                                className="w-8 h-8 flex items-center justify-center rounded-full text-ink-400 hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all active:scale-90"
                             >
                                 <ChevronLeft size={16} />
                             </button>
@@ -1541,18 +1563,18 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                                 className="h-8 px-4 flex items-center gap-3 rounded-full hover:bg-white/5 transition-all group border border-transparent hover:border-white/10"
                             >
                                 <div className="flex flex-col items-start justify-center">
-                                    <span className="text-[9px] text-[#107C41] font-bold uppercase tracking-wider leading-none mb-0.5">Active</span>
+                                    <span className="text-[9px] text-en-green font-bold uppercase tracking-wider leading-none mb-0.5">Active</span>
                                     <span className="text-[12px] text-white font-medium leading-none max-w-[100px] truncate group-hover:max-w-[120px] transition-all">
                                         {sheets[activeSheetIndex]?.name || 'Sheet1'}
                                     </span>
                                 </div>
-                                <ChevronUp size={12} className="text-[#666] group-hover:text-white group-hover:-translate-y-0.5 transition-all" />
+                                <ChevronUp size={12} className="text-ink-500 group-hover:text-white group-hover:-translate-y-0.5 transition-all" />
                             </button>
 
                             <button
                                 onClick={() => switchSheet(Math.min(sheets.length - 1, activeSheetIndex + 1))}
                                 disabled={activeSheetIndex === sheets.length - 1}
-                                className="w-8 h-8 flex items-center justify-center rounded-full text-[#888] hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all active:scale-90"
+                                className="w-8 h-8 flex items-center justify-center rounded-full text-ink-400 hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all active:scale-90"
                             >
                                 <ChevronRight size={16} />
                             </button>
@@ -1561,7 +1583,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
 
                             <button
                                 onClick={handleAddSheet}
-                                className="w-8 h-8 flex items-center justify-center rounded-full text-[#107C41] bg-[#107C41]/10 hover:bg-[#107C41] hover:text-white transition-all shadow-[0_0_10px_rgba(16,124,65,0.2)] hover:shadow-[0_0_15px_rgba(16,124,65,0.5)] active:scale-90"
+                                className="w-8 h-8 flex items-center justify-center rounded-full text-en-green bg-en-green/10 hover:bg-en-green hover:text-white transition-all shadow-[0_0_10px_rgba(18,179,124,0.2)] hover:shadow-[0_0_15px_rgba(18,179,124,0.5)] active:scale-90"
                                 title="Quick Add Sheet"
                             >
                                 <Plus size={16} />
@@ -1573,12 +1595,12 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
             {/* Delete Confirmation Modal */}
             {rangeToDelete && (
                 <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-[#1e1e1e] border border-[#3e3e42] rounded-xl shadow-2xl p-4 w-full max-w-xs flex flex-col gap-4">
+                    <div className="bg-ink-900 border border-ink-600 rounded-xl shadow-2xl p-4 w-full max-w-xs flex flex-col gap-4">
                         <div className="flex flex-col gap-1">
                             <h3 className="text-sm font-bold text-white">Delete Named Range?</h3>
                             <p className="text-xs text-white/60">
                                 Are you sure you want to delete
-                                <span className="text-[#FF9F0A] mx-1 font-mono">{rangeToDelete.name}</span>?
+                                <span className="text-en-amber mx-1 font-mono">{rangeToDelete.name}</span>?
                                 This action cannot be undone.
                             </p>
                         </div>
