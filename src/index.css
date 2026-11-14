@@ -45,9 +45,9 @@
 /* Thin tri-colour line echoing the three logo blocks */
 .en-tricolor-line {
   background-image: linear-gradient(90deg,
-      #0A84FF 0%, #0A84FF 33.3%,
-      #FF453A 33.3%, #FF453A 66.6%,
-      #12B37C 66.6%, #12B37C 100%);
+      #00B3A4 0%, #00B3A4 33.3%,
+      #FF8A00 33.3%, #FF8A00 66.6%,
+      #9B5DE5 66.6%, #9B5DE5 100%);
 }
 
 :root {

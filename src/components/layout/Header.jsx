@@ -15,9 +15,9 @@ export default function Header({ isPanelSwapped, onToggleLayout }) {
 
             {/* Left: Branding (Logo, Wordmark & Tagline) */}
             <div className="flex items-center gap-2.5">
-                <img src={logo} className="w-5 h-5 object-contain drop-shadow-[0_0_6px_rgba(10,132,255,0.35)]" alt="EN8BLOR logo" />
+                <img src={logo} className="w-5 h-5 object-contain" alt="EN8BLOR logo" />
                 <div className="flex items-baseline gap-3">
-                    <h1 className="text-[13px] font-extrabold tracking-wide uppercase font-heading leading-none en-gradient-text">en8blor</h1>
+                    <h1 className="text-[13px] font-extrabold tracking-wide uppercase font-heading leading-none text-[#00B3A4]">en8blor</h1>
                     <span className="text-[9px] text-ink-400 font-medium tracking-wider leading-none">
                         The formula <span className="text-white/70">enabler</span> • Visual Excel formula editor
                     </span>
