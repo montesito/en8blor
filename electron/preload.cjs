@@ -1,6 +1,8 @@
-const { contextBridge, ipcRenderer } = require('electron')
+const { contextBridge } = require('electron')
 
+// Minimal, read-only bridge. The renderer gets no raw IPC access:
+// add explicit, named methods here if the app ever needs native features.
 contextBridge.exposeInMainWorld('electron', {
-    send: (channel, data) => ipcRenderer.send(channel, data),
-    receive: (channel, func) => ipcRenderer.on(channel, (event, ...args) => func(...args)),
+    platform: process.platform,
+    isDesktop: true,
 })
