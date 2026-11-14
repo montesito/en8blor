@@ -1,36 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1927 1932" role="img" aria-label="EN8BLOR">
-  <defs>
-    <!-- E: electric cyan to deep blue -->
-    <linearGradient id="en-e" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="#22D3EE"/>
-      <stop offset="0.45" stop-color="#0A84FF"/>
-      <stop offset="1" stop-color="#4F46E5"/>
-    </linearGradient>
-    <!-- Top block: amber-tinted coral to hot pink -->
-    <linearGradient id="en-top" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FF8A3D"/>
-      <stop offset="0.5" stop-color="#FF453A"/>
-      <stop offset="1" stop-color="#F0207A"/>
-    </linearGradient>
-    <!-- Bottom block: mint to emerald -->
-    <linearGradient id="en-bottom" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3EF0B0"/>
-      <stop offset="0.5" stop-color="#12B37C"/>
-      <stop offset="1" stop-color="#0B8F7A"/>
-    </linearGradient>
-    <!-- Soft top-light for depth -->
-    <linearGradient id="en-sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
-      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-    <path id="shape-e" d="M355 97H927V418H505A65 65 0 0 0 440 483V750A65 65 0 0 0 505 815H927V1118H505A65 65 0 0 0 440 1183V1450A65 65 0 0 0 505 1515H927V1836H355A260 260 0 0 1 95 1576V357A260 260 0 0 1 355 97Z"/>
-    <path id="shape-top" d="M1001 97H1573A260 260 0 0 1 1833 357V676A258 258 0 0 1 1575 934H1001V752H555A43 43 0 0 1 512 709V523A43 43 0 0 1 555 480H1001Z"/>
-    <path id="shape-bottom" d="M1001 999H1573A260 260 0 0 1 1833 1259V1576A260 260 0 0 1 1573 1836H1001V1454H555A43 43 0 0 1 512 1411V1224A43 43 0 0 1 555 1181H1001Z"/>
-  </defs>
-  <use href="#shape-e" fill="url(#en-e)"/>
-  <use href="#shape-top" fill="url(#en-top)"/>
-  <use href="#shape-bottom" fill="url(#en-bottom)"/>
-  <use href="#shape-e" fill="url(#en-sheen)"/>
-  <use href="#shape-top" fill="url(#en-sheen)"/>
-  <use href="#shape-bottom" fill="url(#en-sheen)"/>
+  <!-- EN8BLOR logo · "Playground" palette: teal E, orange top block, lavender bottom block -->
+  <path fill="#00B3A4" d="M355 97H927V418H505A65 65 0 0 0 440 483V750A65 65 0 0 0 505 815H927V1118H505A65 65 0 0 0 440 1183V1450A65 65 0 0 0 505 1515H927V1836H355A260 260 0 0 1 95 1576V357A260 260 0 0 1 355 97Z"/>
+  <path fill="#FF8A00" d="M1001 97H1573A260 260 0 0 1 1833 357V676A258 258 0 0 1 1575 934H1001V752H555A43 43 0 0 1 512 709V523A43 43 0 0 1 555 480H1001Z"/>
+  <path fill="#9B5DE5" d="M1001 999H1573A260 260 0 0 1 1833 1259V1576A260 260 0 0 1 1573 1836H1001V1454H555A43 43 0 0 1 512 1411V1224A43 43 0 0 1 555 1181H1001Z"/>
 </svg>
