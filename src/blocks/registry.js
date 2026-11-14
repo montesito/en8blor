@@ -15,6 +15,38 @@ class ClickableLabel extends Blockly.FieldLabelSerializable {
     }
 }
 
+// --- Generation helpers -------------------------------------------------------
+
+// The argument separator is read at generation time, so changing it in Settings
+// never requires rebuilding the workspace.
+const argSep = () => `${useAppStore.getState().separator || ','} `
+
+// Excel operator precedence (higher binds tighter). Used to add parentheses
+// when an operator block is nested inside another one.
+const OP_PRECEDENCE = { '=': 1, '<>': 1, '<': 1, '>': 1, '<=': 1, '>=': 1, '&': 2, '+': 3, '-': 3, '*': 4, '/': 4, '^': 5 }
+const UNARY_PRECEDENCE = 6
+
+function blockPrecedence(block) {
+    if (!block || (block.type !== 'excel_op' && block.type !== 'excel_cmp')) return Infinity
+    const op = block.getFieldValue('OP')
+    const hasLeft = !!block.getInputTargetBlock('A')
+    if (block.type === 'excel_op' && !hasLeft && (op === '-' || op === '--' || op === '+')) return UNARY_PRECEDENCE
+    if (op === '--') return OP_PRECEDENCE['-'] // "a -- b" is read by Excel as a - (-b)
+    return OP_PRECEDENCE[op] ?? Infinity
+}
+
+/** Generates code for an operand, wrapping it in () when precedence requires it. */
+function operandCode(parent, inputName, isRight) {
+    const child = parent.getInputTargetBlock(inputName)
+    const code = javascriptGenerator.valueToCode(parent, inputName, javascriptGenerator.ORDER_NONE)
+    if (!child || !code) return code
+    const mine = blockPrecedence(parent)
+    const theirs = blockPrecedence(child)
+    // Left operand: wrap only if it binds looser. Right operand: also wrap on ties (Excel is left-associative).
+    const needsParens = isRight ? theirs <= mine : theirs < mine
+    return needsParens ? `(${code})` : code
+}
+
 export function registerBlocks() {
     const { language, library } = useAppStore.getState()
 
@@ -169,7 +201,9 @@ export function registerBlocks() {
         }
     };
     javascriptGenerator.forBlock['excel_string'] = function (block) {
-        return [`"${block.getFieldValue('TEXT')}"`, javascriptGenerator.ORDER_ATOMIC];
+        // Excel escapes a double quote inside text by doubling it
+        const text = String(block.getFieldValue('TEXT') ?? '').replace(/"/g, '""');
+        return [`"${text}"`, javascriptGenerator.ORDER_ATOMIC];
     };
 
     // VARIABLE (for LET, LAMBDA)
@@ -210,8 +244,14 @@ export function registerBlocks() {
     };
     javascriptGenerator.forBlock['excel_op'] = function (block) {
         const op = block.getFieldValue('OP');
-        const a = javascriptGenerator.valueToCode(block, 'A', javascriptGenerator.ORDER_NONE) || '0';
-        const b = javascriptGenerator.valueToCode(block, 'B', javascriptGenerator.ORDER_NONE) || '0';
+        const hasLeft = !!block.getInputTargetBlock('A');
+        const b = operandCode(block, 'B', true) || '0';
+
+        // Unary forms: -x, --x, +x (left input left empty on purpose)
+        if (!hasLeft && (op === '-' || op === '--' || op === '+')) {
+            return [`${op}${b}`, javascriptGenerator.ORDER_ATOMIC];
+        }
+        const a = operandCode(block, 'A', false) || '0';
         return [`${a} ${op} ${b}`, javascriptGenerator.ORDER_ATOMIC];
     };
 
@@ -237,8 +277,8 @@ export function registerBlocks() {
     };
     javascriptGenerator.forBlock['excel_cmp'] = function (block) {
         const op = block.getFieldValue('OP');
-        const a = javascriptGenerator.valueToCode(block, 'A', javascriptGenerator.ORDER_NONE) || '0';
-        const b = javascriptGenerator.valueToCode(block, 'B', javascriptGenerator.ORDER_NONE) || '0';
+        const a = operandCode(block, 'A', false) || '0';
+        const b = operandCode(block, 'B', true) || '0';
         return [`${a} ${op} ${b}`, javascriptGenerator.ORDER_ATOMIC];
     };
 
@@ -330,7 +370,83 @@ export function registerBlocks() {
             const code = javascriptGenerator.valueToCode(block, 'ARG' + i, javascriptGenerator.ORDER_NONE) || '';
             args.push(code);
         }
-        return [`${funcName}(${args.join(', ')})`, javascriptGenerator.ORDER_ATOMIC];
+        return [`${funcName}(${args.join(argSep())})`, javascriptGenerator.ORDER_ATOMIC];
+    };
+
+    // LITERAL: raw token emitted verbatim (TRUE/FALSE, #N/A, array constants {1,2;3,4})
+    Blockly.Blocks['excel_literal'] = {
+        init: function () {
+            this.appendDummyInput()
+                .appendField(new Blockly.FieldLabel("Literal", "whiteText"))
+                .appendField(new Blockly.FieldTextInput("TRUE"), "VALUE");
+            this.setOutput(true, "Any");
+            this.setStyle('data_type_style');
+            this.setTooltip("Literal value: TRUE, FALSE, an error like #N/A, or an array constant like {1,2;3,4}");
+        }
+    };
+    javascriptGenerator.forBlock['excel_literal'] = function (block) {
+        return [block.getFieldValue('VALUE') || '', javascriptGenerator.ORDER_ATOMIC];
+    };
+
+    // PERCENT: x%
+    Blockly.Blocks['excel_percent'] = {
+        init: function () {
+            this.appendValueInput("VALUE")
+                .setCheck(null)
+                .appendField(new Blockly.FieldLabel("Percent", "whiteText"));
+            this.appendDummyInput().appendField("%");
+            this.setInputsInline(true);
+            this.setOutput(true, "Number");
+            this.setStyle('operational_style');
+            this.setTooltip("Percent: divides the value by 100 (50% = 0.5)");
+        }
+    };
+    javascriptGenerator.forBlock['excel_percent'] = function (block) {
+        const child = block.getInputTargetBlock('VALUE');
+        let code = javascriptGenerator.valueToCode(block, 'VALUE', javascriptGenerator.ORDER_NONE) || '0';
+        if (blockPrecedence(child) !== Infinity) code = `(${code})`;
+        return [`${code}%`, javascriptGenerator.ORDER_ATOMIC];
+    };
+
+    // INVOKE: calls the result of an expression, e.g. LAMBDA(x, x+1)(5)
+    Blockly.Blocks['excel_invoke'] = {
+        init: function () {
+            this.appendValueInput("CALLEE")
+                .setCheck(null)
+                .appendField(new Blockly.FieldLabel("Invoke", "whiteText"));
+            this.argCount = 1;
+            this.updateShape_();
+            this.setOutput(true, "Any");
+            this.setStyle('logical_category');
+            this.setTooltip("Calls a function value (e.g. a LAMBDA) with the given arguments");
+            this.setInputsInline(false);
+        },
+        mutationToDom: function () {
+            const container = Blockly.utils.xml.createElement('mutation');
+            container.setAttribute('args', this.argCount || 0);
+            return container;
+        },
+        domToMutation: function (xmlElement) {
+            this.argCount = parseInt(xmlElement.getAttribute('args'), 10) || 0;
+            this.updateShape_();
+        },
+        updateShape_: function () {
+            let current = 0;
+            while (this.getInput('ARG' + current)) current++;
+            for (let i = current - 1; i >= (this.argCount || 0); i--) this.removeInput('ARG' + i);
+            for (let i = current; i < (this.argCount || 0); i++) {
+                this.appendValueInput('ARG' + i).setCheck(null).setAlign(Blockly.inputs.Align.RIGHT)
+                    .appendField(i === 0 ? "with" : "");
+            }
+        }
+    };
+    javascriptGenerator.forBlock['excel_invoke'] = function (block) {
+        const callee = javascriptGenerator.valueToCode(block, 'CALLEE', javascriptGenerator.ORDER_NONE) || '';
+        const args = [];
+        for (let i = 0; i < (block.argCount || 0); i++) {
+            args.push(javascriptGenerator.valueToCode(block, 'ARG' + i, javascriptGenerator.ORDER_NONE) || '');
+        }
+        return [`${callee}(${args.join(argSep())})`, javascriptGenerator.ORDER_ATOMIC];
     };
 
     // I've created a custom block for the LAMBDA function with a pretty-print generator
@@ -576,6 +692,9 @@ export function registerBlocks() {
                 }
             }
 
+            // Function name written into the formula: Spanish when the formula core is ES
+            const outputName = () => (useAppStore.getState().language === 'ES' && formula.name_es) ? formula.name_es : formula.name
+
             javascriptGenerator.forBlock[blockName] = function (block) {
                 const args = []
                 const count = block.actualArgCount || 0
@@ -591,14 +710,14 @@ export function registerBlocks() {
                             args.push(code)
                         }
                     }
-                    // Generate: NAME(arg1, arg2)
-                    const code = `${formula.name}(${args.join(', ')})`
+                    // Generate: NAME(arg1, arg2) using the active language and separator
+                    const code = `${outputName()}(${args.join(argSep())})`
                     // Use ORDER_ATOMIC to tell Blockly "I handled precedence, don't wrap me"
                     return [code, javascriptGenerator.ORDER_ATOMIC]
                 } else {
                     // Generate: NAME() (Empty parens are standard for 0-arg funcs)
                     // If I decide to remove parentheses for constants (like PI), I'll handle that in the metadata.
-                    return [`${formula.name}()`, javascriptGenerator.ORDER_ATOMIC]
+                    return [`${outputName()}()`, javascriptGenerator.ORDER_ATOMIC]
                 }
             }
         })

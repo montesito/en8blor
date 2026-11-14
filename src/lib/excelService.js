@@ -1,5 +1,25 @@
 import ExcelJS from 'exceljs'
-import { EXCEL_MODERN_FUNCTIONS } from './excel/formulas'
+import { toFileFormula, fromFileFormula } from './excel/fileFormula'
+
+const EXCEL_EPOCH_OFFSET = 25569 // days between 1899-12-30 and 1970-01-01
+const MS_PER_DAY = 24 * 60 * 60 * 1000
+
+/** JS Date -> Excel serial number (what Excel itself stores for dates) */
+const toExcelSerial = (date) => date.getTime() / MS_PER_DAY + EXCEL_EPOCH_OFFSET
+
+/** Converts any ExcelJS cell value into the plain string the grid stores. */
+function cellValueToString(value) {
+    if (value === null || value === undefined) return ''
+    if (value instanceof Date) return String(Math.round(toExcelSerial(value) * 1e6) / 1e6)
+    if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE'
+    if (typeof value !== 'object') return String(value)
+
+    if (Array.isArray(value.richText)) return value.richText.map(r => r.text).join('')
+    if (value.error) return value.error // e.g. #N/A
+    if (value.text !== undefined) return typeof value.text === 'object' ? cellValueToString(value.text) : String(value.text) // hyperlinks
+    if (value.result !== undefined) return cellValueToString(value.result)
+    return ''
+}
 
 /**
  * Parses uploaded Excel files and extracts data from all worksheets.
@@ -25,17 +45,10 @@ export const parseExcelFile = async (file) => {
                     const cell = row.getCell(c)
                     let val = ''
                     if (cell.formula) {
-                        // Clean up Excel's internal namespaces and implicit intersection operators (@).
-                        const cleanFormula = cell.formula.replace(/_xlfn\./g, '').replace(/_xlpm\./g, '').replace(/@/g, '')
-                        val = '=' + cleanFormula
-                    } else if (cell.value !== null && cell.value !== undefined) {
-                        if (typeof cell.value === 'object') {
-                            if (cell.value.text) val = cell.value.text
-                            else if (cell.value.result) val = String(cell.value.result)
-                            else val = JSON.stringify(cell.value)
-                        } else {
-                            val = String(cell.value)
-                        }
+                        // Remove the file-format prefixes (_xlfn., _xlpm., ...) outside strings
+                        val = fromFileFormula(cell.formula)
+                    } else {
+                        val = cellValueToString(cell.value)
                     }
                     rowData.push(val)
                 }
@@ -83,14 +96,8 @@ export const generateExcelFile = async (inputData) => {
                     if (cellValue === null || cellValue === undefined || cellValue === '') return
 
                     if (typeof cellValue === 'string' && cellValue.startsWith('=')) {
-                        let formula = cellValue.substring(1)
-
-                        // Semicolon normalization
-                        const parts = formula.split('"')
-                        formula = parts.map((p, i) => i % 2 === 0 ? p.replace(/;/g, ',') : p).join('"')
-
-                        // Avoid prefixing for now to ensure stability.
-                        cell.value = { formula }
+                        // English names, "," separators and _xlfn./_xlpm. prefixes, as Excel expects
+                        cell.value = { formula: toFileFormula(cellValue) }
                     } else {
                         const numValue = parseFloat(cellValue)
                         if (!isNaN(numValue) && isFinite(cellValue)) {

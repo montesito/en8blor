@@ -19,6 +19,9 @@ const libraryData = {
     }))
 }
 
+// Accepts either a value or an updater function, like React's setState
+const resolve = (updater, prev) => (typeof updater === 'function' ? updater(prev) : updater)
+
 export const useAppStore = create((set) => ({
     language: 'EN', // 'EN' or 'ES'
     separator: ',', // ',' or ';'
@@ -35,6 +38,17 @@ export const useAppStore = create((set) => ({
     setSeparator: (sep) => set({ separator: sep }),
     setGeneratedFormula: (formula) => set({ generatedFormula: formula }),
     setGridData: (data) => set({ gridData: data }),
+
+    // Workbook state lives here (not inside the grid component) so hiding the grid
+    // never loses sheets, the active sheet, or column/row sizes.
+    sheets: [{ name: 'Sheet1', rows: [] }],
+    activeSheetIndex: 0,
+    colWidths: {},
+    rowHeights: {},
+    setSheets: (updater) => set((state) => ({ sheets: resolve(updater, state.sheets) })),
+    setActiveSheetIndex: (index) => set({ activeSheetIndex: index }),
+    setColWidths: (updater) => set((state) => ({ colWidths: resolve(updater, state.colWidths) })),
+    setRowHeights: (updater) => set((state) => ({ rowHeights: resolve(updater, state.rowHeights) })),
     setFileName: (name) => set({ fileName: name }),
     setSelectedBlockId: (blockId) => set({ selectedBlockId: blockId }),
     setSelectedCell: (cell) => set({ selectedCell: cell }),

@@ -1,165 +1,179 @@
 /**
- * This is the parser written to organize our tokens into a logical tree (AST).
- * It understands mathematical operator precedence, so it knows to multiply before adding!
+ * Pratt parser that turns tokens into an AST, following Excel's operator precedence:
+ *
+ *   (highest)  unary -/+   →   %   →   ^   →   * /   →   + -   →   &   →   = < > <= >= <>  (lowest)
+ *
+ * Notes on Excel semantics:
+ *  - Negation binds tighter than ^, so -2^2 = 4.
+ *  - ^ is left-associative in Excel, so 2^3^2 = 64.
+ *  - Omitted arguments (SUM(A1,,B1)) are kept as "Empty" nodes so round-tripping preserves them.
+ *
+ * Malformed input throws a FormulaParseError instead of silently dropping the rest of the formula.
  */
 
-// import { FormulaToken, FormulaAst } from "./types";
-
-/**
- * @typedef {Object} OperatorPower
- * @property {number} leftPower
- * @property {number} rightPower
- * @property {boolean} isCmp
- */
-
-/**
- * @param {import("./types").FormulaToken} token 
- * @returns {OperatorPower | null}
- */
-function getOperatorPower(token) {
-    if (token.kind === "OP") {
-        const op = token.text;
-        if (op === "^") return { leftPower: 70, rightPower: 69, isCmp: false }; // Right associative
-        if (op === "*" || op === "/") return { leftPower: 60, rightPower: 60, isCmp: false };
-        if (op === "+" || op === "-") return { leftPower: 50, rightPower: 50, isCmp: false };
-        if (op === "&") return { leftPower: 40, rightPower: 40, isCmp: false };
+export class FormulaParseError extends Error {
+    constructor(message, position) {
+        super(message)
+        this.name = 'FormulaParseError'
+        this.position = position
     }
-    if (token.kind === "CMP") {
-        return { leftPower: 30, rightPower: 30, isCmp: true };
-    }
-    return null;
 }
 
 /**
- * @param {import("./types").FormulaToken[]} tokens 
+ * @param {import("./types").FormulaToken} token
+ */
+function getOperatorPower(token) {
+    if (token.kind === 'OP') {
+        switch (token.text) {
+            case '^': return { left: 70, right: 71 } // left-associative like Excel
+            case '*': case '/': return { left: 60, right: 61 }
+            case '+': case '-': return { left: 50, right: 51 }
+            case '&': return { left: 40, right: 41 }
+        }
+    }
+    if (token.kind === 'CMP') return { left: 30, right: 31 }
+    return null
+}
+
+/**
+ * @param {import("./types").FormulaToken[]} tokens
  * @returns {import("./types").FormulaAst}
  */
 export function parse(tokens) {
-    let index = 0;
+    let index = 0
+    const peek = () => tokens[index]
+    const consume = () => tokens[index++]
 
-    const peek = () => tokens[index];
-    const consume = () => tokens[index++];
+    const fail = (message, token = peek()) => {
+        throw new FormulaParseError(message, token?.start ?? 0)
+    }
 
-    /**
-     * @returns {import("./types").FormulaAst}
-     */
+    function parsePrefix() {
+        const token = peek()
+
+        // Unary minus / plus (binds tighter than ^ in Excel)
+        if (token.kind === 'OP' && (token.text === '-' || token.text === '+')) {
+            consume()
+            return { kind: 'Unary', op: token.text, expr: parsePrefix() }
+        }
+
+        let node = parsePrimary()
+
+        // Postfix percent: 50% -> 0.5
+        while (peek().kind === 'OP' && peek().text === '%') {
+            consume()
+            node = { kind: 'Percent', expr: node }
+        }
+        return node
+    }
+
     function parsePrimary() {
-        const token = peek();
-        let node;
+        const token = peek()
+        let node
 
-        // 1. Handle unary minus
-        if (token.kind === "OP" && token.text === "-") {
-            consume();
-            node = { kind: "Unary", op: "-", expr: parseExpression(65) };
-        }
-
-        // 2. Handle numbers
-        else if (token.kind === "NUMBER") {
-            consume();
-            node = { kind: "Num", value: Number(token.text) };
-        }
-
-        // 3. Handle strings
-        else if (token.kind === "STRING") {
-            consume();
-            const val = token.text.slice(1, -1).replace(/""/g, '"');
-            node = { kind: "Str", value: val };
-        }
-
-        // 4. Handle references
-        else if (token.kind === "REF") {
-            consume();
-            node = { kind: "Ref", value: token.text };
-        }
-
-        // 5. Handle Parentheses
-        else if (token.kind === "LPAREN") {
-            consume();
-            const inner = parseExpression(0);
-            if (peek().kind === "RPAREN") consume();
-            node = { kind: "Paren", inner };
-        }
-
-        // 6. Handle Names / Calls
-        else if (token.kind === "NAME") {
-            const name = token.text;
-            consume();
-
-            // If followed by (, it's a function call
-            if (peek().kind === "LPAREN") {
-                consume();
-                const args = parseArguments();
-                node = { kind: "Call", name, args };
-            } else {
-                node = { kind: "Name", value: name };
+        switch (token.kind) {
+            case 'NUMBER':
+                consume()
+                node = { kind: 'Num', value: Number(token.text), raw: token.text }
+                break
+            case 'STRING':
+                consume()
+                node = { kind: 'Str', value: token.text.slice(1, -1).replace(/""/g, '"') }
+                break
+            case 'BAD_STRING':
+                fail('Unterminated text string (missing closing ")', token)
+                break
+            case 'BOOL':
+                consume()
+                node = { kind: 'Bool', value: token.text === 'TRUE' }
+                break
+            case 'ERROR':
+                consume()
+                node = { kind: 'Err', value: token.text }
+                break
+            case 'ARRAY':
+                consume()
+                node = { kind: 'Array', raw: token.text }
+                break
+            case 'REF':
+                consume()
+                node = { kind: 'Ref', value: token.text }
+                break
+            case 'LPAREN': {
+                consume()
+                const inner = parseExpression(0)
+                if (peek().kind !== 'RPAREN') fail('Missing closing parenthesis ")"')
+                consume()
+                node = { kind: 'Paren', inner }
+                break
             }
-        }
-        else {
-            return { kind: "Error", message: `I wasn't expecting this: ${token.text}` };
-        }
-
-        // 7. Handle Trailing Invocations (Currying / IIFE)
-        // e.g. =LAMBDA(...)(...)
-        while (peek().kind === "LPAREN") {
-            consume(); // (
-            const args = parseArguments();
-            node = { kind: "Invoke", callee: node, args };
-        }
-
-        return node;
-    }
-
-    /** 
-     * Helper to parse arguments list (arg1, arg2, ...) 
-     * Assumes leading LPAREN is already consumed 
-     */
-    function parseArguments() {
-        /** @type {import("./types").FormulaAst[]} */
-        const args = [];
-
-        while (peek().kind !== "RPAREN" && peek().kind !== "EOF") {
-            if (peek().kind === "COMMA") {
-                args.push({ kind: "Num", value: 0 });
-                consume();
-                continue;
-            }
-
-            args.push(parseExpression(0));
-
-            if (peek().kind === "COMMA") {
-                consume();
-                if (peek().kind === "RPAREN") {
-                    args.push({ kind: "Num", value: 0 });
+            case 'NAME': {
+                consume()
+                if (peek().kind === 'LPAREN') {
+                    consume()
+                    node = { kind: 'Call', name: token.text.toUpperCase(), args: parseArguments() }
+                } else {
+                    node = { kind: 'Name', value: token.text }
                 }
-            } else {
-                break;
+                break
             }
+            case 'EOF':
+                fail('Formula ends unexpectedly')
+                break
+            default:
+                fail(`Unexpected "${token.text}"`)
         }
 
-        if (peek().kind === "RPAREN") consume();
-        return args;
+        // Trailing invocations (currying / IIFE): LAMBDA(x, x+1)(5)
+        while (peek().kind === 'LPAREN') {
+            consume()
+            node = { kind: 'Invoke', callee: node, args: parseArguments() }
+        }
+
+        return node
     }
 
-    /**
-     * @param {number} minPower 
-     * @returns {import("./types").FormulaAst}
-     */
-    function parseExpression(minPower) {
-        let left = parsePrimary();
+    /** Parses "arg1, arg2, ...)" — the opening "(" is already consumed. */
+    function parseArguments() {
+        const args = []
+        if (peek().kind === 'RPAREN') { consume(); return args }
 
         while (true) {
-            const token = peek();
-            const power = getOperatorPower(token);
+            if (peek().kind === 'COMMA' || peek().kind === 'RPAREN') {
+                args.push({ kind: 'Empty' })
+            } else {
+                args.push(parseExpression(0))
+            }
 
-            if (!power || power.leftPower < minPower) break;
-
-            consume();
-            const right = parseExpression(power.rightPower);
-            left = { kind: "Binary", op: token.text, left, right };
+            const t = peek()
+            if (t.kind === 'COMMA') { consume(); continue }
+            if (t.kind === 'RPAREN') { consume(); return args }
+            if (t.kind === 'EOF') fail('Missing closing parenthesis ")"')
+            fail(`Unexpected "${t.text}" in argument list`)
         }
-
-        return left;
     }
 
-    return parseExpression(0);
+    function parseExpression(minPower) {
+        let left = parsePrefix()
+
+        while (true) {
+            const token = peek()
+            const power = getOperatorPower(token)
+            if (!power || power.left < minPower) break
+            consume()
+            const right = parseExpression(power.right)
+            left = { kind: 'Binary', op: token.text, left, right }
+        }
+
+        return left
+    }
+
+    if (peek().kind === 'EOF') return { kind: 'Empty' }
+
+    const ast = parseExpression(0)
+    if (peek().kind !== 'EOF') {
+        const t = peek()
+        fail(t.kind === 'RPAREN' ? 'Unexpected ")" (too many closing parentheses)' : `Unexpected "${t.text}"`)
+    }
+    return ast
 }

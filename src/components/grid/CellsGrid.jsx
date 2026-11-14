@@ -8,6 +8,10 @@ import { parseExcelFile, generateExcelFile } from '@/lib/excelService'
 const HEADER_SIZE = 26
 const DEFAULT_COL_WIDTH = 80
 const DEFAULT_ROW_HEIGHT = 24
+const GRID_ROWS = 1000
+const GRID_COLS = 100
+
+const blankRows = () => Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(''))
 
 export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellSelect, onSelectionChange, isLeft = false, onToggleRangeModal }) {
     const gridData = useAppStore(state => state.gridData)
@@ -43,8 +47,10 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
     ) || [], [namedRanges, rangeSearch])
 
     // Manage sheet state
-    const [sheets, setSheets] = useState([{ name: 'Sheet1', rows: [] }])
-    const [activeSheetIndex, setActiveSheetIndex] = useState(0)
+    const sheets = useAppStore(state => state.sheets)
+    const setSheets = useAppStore(state => state.setSheets)
+    const activeSheetIndex = useAppStore(state => state.activeSheetIndex)
+    const setActiveSheetIndex = useAppStore(state => state.setActiveSheetIndex)
     const [isSheetListOpen, setIsSheetListOpen] = useState(false)
     const [sheetSearch, setSheetSearch] = useState('')
     const [renamingSheetIndex, setRenamingSheetIndex] = useState(null)
@@ -97,10 +103,20 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
 
             // Normalize rows for the grid size
             const normalizeRows = (rawRows) => {
-                return Array.from({ length: 1000 }, (_, r) => {
+                return Array.from({ length: GRID_ROWS }, (_, r) => {
                     const rowData = rawRows[r] || []
-                    return Array.from({ length: 100 }, (_, c) => rowData[c] || '')
+                    return Array.from({ length: GRID_COLS }, (_, c) => rowData[c] || '')
                 })
+            }
+
+            // Tell the user if part of the workbook doesn't fit in the simulator grid
+            const truncated = importedSheets.filter(s =>
+                s.rows.length > GRID_ROWS ||
+                s.rows.some(r => r && r.slice(GRID_COLS).some(v => v !== '' && v != null))
+            )
+            if (truncated.length) {
+                alert(`Note: the grid holds ${GRID_ROWS} rows × ${GRID_COLS} columns (A–CV).\n` +
+                    `Data outside that area was not loaded in: ${truncated.map(s => s.name).join(', ')}`)
             }
 
             const processedSheets = importedSheets.map(s => ({
@@ -131,35 +147,24 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
             const newSheets = [...prev]
             newSheets[activeSheetIndex] = {
                 ...newSheets[activeSheetIndex],
-                rows: gridData.rows // Save current edits!!
+                rows // Save current edits (falls back to the blank grid if nothing was typed yet)
             }
             return newSheets
         })
 
         // 2. Load the new sheet
-        // Using 'sheets' state directly.
-        // CAUTION: setSheets updates are async. 
-        // Use functional update or access current 'sheets' for the most up-to-date state.
-        // Accessing 'sheets' from state here as it is within the render cycle.
-
-        // BETTER: Update local sheets immediately, then update Grid.
         const nextSheet = sheets[index]
-        setGridData({ ...gridData, rows: nextSheet.rows })
+        setGridData({ ...gridData, rows: nextSheet.rows?.length ? nextSheet.rows : blankRows() })
         setActiveSheetIndex(index)
     }
 
     const handleAddSheet = () => {
         try {
-            // 1. Validations
-            if (!gridData || !gridData.rows) {
-                console.warn("Grid data not ready")
-                return
-            }
             // Ensure activeSheetIndex is valid
             const safeActiveIndex = (activeSheetIndex >= 0 && activeSheetIndex < sheets.length) ? activeSheetIndex : 0
 
             // 2. Sync current work
-            const currentRows = gridData.rows
+            const currentRows = rows
             const updatedSheets = [...sheets]
 
             if (updatedSheets[safeActiveIndex]) {
@@ -176,7 +181,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
             }
 
             // 4. Create New Sheet
-            const newSheet = { name: newName, rows: Array.from({ length: 1000 }, () => Array(100).fill('')) }
+            const newSheet = { name: newName, rows: blankRows() }
 
             const finalSheets = [...updatedSheets, newSheet]
 
@@ -215,9 +220,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
             return // Stay in edit mode
         }
 
-        const updated = [...sheets]
-        updated[index].name = trimmed
-        setSheets(updated)
+        setSheets(sheets.map((s, i) => (i === index ? { ...s, name: trimmed } : s)))
         setRenamingSheetIndex(null)
     }
 
@@ -232,14 +235,16 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
         const sheetName = sheets[index].name
         if (!confirm(`Delete "${sheetName}" ? `)) return
 
-        const newSheets = sheets.filter((_, i) => i !== index)
+        // Keep the active sheet's unsaved edits before removing another sheet
+        const synced = sheets.map((s, i) => (i === activeSheetIndex ? { ...s, rows } : s))
+        const newSheets = synced.filter((_, i) => i !== index)
         setSheets(newSheets)
 
         // Adjust Active Index logic
         let newIndex = activeSheetIndex
         if (index === activeSheetIndex) {
             newIndex = Math.max(0, index - 1)
-            setGridData({ ...gridData, rows: newSheets[newIndex].rows })
+            setGridData({ ...gridData, rows: newSheets[newIndex].rows?.length ? newSheets[newIndex].rows : blankRows() })
         } else if (index < activeSheetIndex) {
             newIndex = activeSheetIndex - 1
         }
@@ -247,12 +252,14 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
     }
 
     // I'm setting the default grid dimensions here
-    const [gridRows] = useState(1000)
-    const [gridCols] = useState(100)
+    const gridRows = GRID_ROWS
+    const gridCols = GRID_COLS
 
     // Layout state variables
-    const [colWidths, setColWidths] = useState({})
-    const [rowHeights, setRowHeights] = useState({})
+    const colWidths = useAppStore(state => state.colWidths)
+    const setColWidths = useAppStore(state => state.setColWidths)
+    const rowHeights = useAppStore(state => state.rowHeights)
+    const setRowHeights = useAppStore(state => state.setRowHeights)
     const [formulaBarHeight, setFormulaBarHeight] = useState(36)
 
     // I need these to track resizing operations
@@ -343,14 +350,16 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
     const getDisplayValue = useCallback((val) => {
         if (typeof val === 'string' && val.startsWith('=')) {
             try {
-                return evaluateFormula(val, { rows, cols, namedRanges })
+                // Other sheets come from the store; the active one uses the live rows
+                const allSheets = sheets.map((s, i) => (i === activeSheetIndex ? { ...s, rows } : s))
+                return evaluateFormula(val, { rows, cols, namedRanges, sheets: allSheets })
             } catch (e) {
                 console.error("Evaluation Error:", e)
                 return "#ERROR!"
             }
         }
         return val
-    }, [rows, cols, namedRanges])
+    }, [rows, cols, namedRanges, sheets, activeSheetIndex])
 
     const isNumeric = (val) => {
         if (typeof val === 'number') return true
@@ -742,31 +751,10 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
         }
     }
 
-    const validateFormula = (val) => {
-        if (!val.startsWith('=')) return true;
-        // Check Trailing operators
-        if (/[+\-*/,(^]$/.test(val)) return false;
-        // Check Parens
-        let balance = 0;
-        for (const char of val) {
-            if (char === '(') balance++;
-            if (char === ')') balance--;
-            if (balance < 0) return false;
-        }
-        return balance === 0;
-    }
-
     const commitEdit = () => {
         if (editingCell) {
-            // Formula Validation
-            if (editValue.startsWith('=') && !validateFormula(editValue)) {
-                console.warn("[Grid] Incomplete formula detected:", editValue);
-                // alert("Incomplete formula! Please finish your expression or fix errors.");
-                setCellValue(editingCell.row, editingCell.col, '')
-                setEditingCell(null)
-                return
-            }
-
+            // Always keep what the user typed. An incomplete or malformed formula is stored
+            // as-is and shows #ERROR! so it can be fixed (it used to silently empty the cell).
             setCellValue(editingCell.row, editingCell.col, editValue)
             setEditingCell(null)
         }
@@ -1160,7 +1148,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                         type="file"
                         ref={fileInputRef}
                         onChange={handleFileImport}
-                        accept=".xlsx, .xls"
+                        accept=".xlsx,.xlsm"
                         className="hidden"
                         style={{ display: 'none' }}
                     />
@@ -1384,7 +1372,7 @@ export default function CellsGrid({ onClose, width = 450, onWidthChange, onCellS
                     {/* Actual grid cells */}
                     <div className="absolute top-0 left-0 z-10" style={{ transform: `translate(${HEADER_SIZE}px, ${HEADER_SIZE}px)` }}>
                         {visibleCells}
-                        {selectedCell && !visibleCells.some(c => c.key === `${selectedCell.row} -${selectedCell.col} `) && renderCell(selectedCell.row, selectedCell.col)}
+                        {selectedCell && !visibleCells.some(c => c.key === `${selectedCell.row}-${selectedCell.col}`) && renderCell(selectedCell.row, selectedCell.col)}
                     </div>
                 </div>
             </div>

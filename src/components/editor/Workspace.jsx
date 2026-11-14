@@ -24,7 +24,6 @@ const Workspace = forwardRef((props, ref) => {
 
     const onWorkspaceChangeRef = useRef(null)
     const language = useAppStore(state => state.language)
-    const library = useAppStore(state => state.library)
     const setGeneratedFormula = useAppStore(state => state.setGeneratedFormula)
     const separator = useAppStore(state => state.separator)
     const selectedCell = useAppStore(state => state.selectedCell)
@@ -568,12 +567,14 @@ const Workspace = forwardRef((props, ref) => {
                             parentConnection.connect(newBlock.outputConnection)
                         }
 
-                        // 2. Move newBlock to oldBlock's position (plus slight offset)
-                        const xy = oldBlock.getRelativeToSurfaceXY()
-                        newBlock.moveBy(xy.x, xy.y)
+                        // 2. Move newBlock to oldBlock's position (only matters if it's a top-level block)
+                        if (!parentConnection) {
+                            const xy = oldBlock.getRelativeToSurfaceXY()
+                            newBlock.moveBy(xy.x, xy.y)
+                        }
 
-                        // 3. Connect oldBlock to the first input of IF (Logical Test)
-                        const inputConnection = newBlock.getInput('LOGICAL_TEST')?.connection
+                        // 3. Connect oldBlock to the first input of IF (logical_test = ARG0)
+                        const inputConnection = newBlock.getInput('ARG0')?.connection
                         if (inputConnection) {
                             inputConnection.connect(oldBlock.outputConnection)
                         }
@@ -838,6 +839,7 @@ const Workspace = forwardRef((props, ref) => {
 
                 // Generate formula
                 if (root) {
+                    javascriptGenerator.init(workspaceRef.current)
                     formula = javascriptGenerator.blockToCode(root)
                     if (Array.isArray(formula)) formula = formula[0]
                 }
@@ -850,8 +852,9 @@ const Workspace = forwardRef((props, ref) => {
                     final = '='
                 }
 
-                const adjusted = separator === ';' ? final.replace(/,/g, ';') : final
-                setGeneratedFormula(adjusted)
+                // The separator is applied by the block generators themselves (never a blind
+                // text replace, which used to corrupt commas inside strings)
+                setGeneratedFormula(final)
             } catch (e) {
                 console.warn("Formula generation skipped:", e)
             }
@@ -875,8 +878,39 @@ const Workspace = forwardRef((props, ref) => {
                 workspaceRef.current = null
             }
             wsResizeObserver.disconnect()
+            resizeObserver.disconnect()
         }
-    }, [language, separator, library, setGeneratedFormula])
+        // The workspace is created ONCE. Language/separator changes are handled by the
+        // effects below without destroying the user's blocks.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+
+    // Separator change: just regenerate the formula text
+    useEffect(() => {
+        onWorkspaceChangeRef.current?.()
+    }, [separator])
+
+    // Language change: re-register block definitions (labels) and reload the same blocks
+    const lastLanguageRef = useRef(language)
+    useEffect(() => {
+        const ws = workspaceRef.current
+        if (!ws || lastLanguageRef.current === language) return
+        lastLanguageRef.current = language
+
+        const xml = Blockly.Xml.workspaceToDom(ws)
+        const eventsWereEnabled = Blockly.Events.isEnabled()
+        if (eventsWereEnabled) Blockly.Events.disable()
+        try {
+            ws.clear()
+            registerBlocks()
+            Blockly.Xml.domToWorkspace(xml, ws)
+        } catch (e) {
+            console.error("Language switch reload failed:", e)
+        } finally {
+            if (eventsWereEnabled) Blockly.Events.enable()
+        }
+        onWorkspaceChangeRef.current?.()
+    }, [language])
 
     // MINI MAP SYNC LOGIC
     useEffect(() => {
@@ -936,12 +970,13 @@ const Workspace = forwardRef((props, ref) => {
                     const content = miniMapRef.current
                     // Inject a style to force hide scrollbars within this specific container
                     const style = document.createElement('style')
+                    // Scoped to the minimap container so the main workspace keeps its scrollbars
                     style.textContent = `
-                       .blocklyScrollbarHorizontal, .blocklyScrollbarVertical,
-                       .blocklyScrollbarHandle, .blocklyScrollbarBackground {
+                       .en8-minimap .blocklyScrollbarHorizontal, .en8-minimap .blocklyScrollbarVertical,
+                       .en8-minimap .blocklyScrollbarHandle, .en8-minimap .blocklyScrollbarBackground {
                            display: none !important;
                        }
-                       .blocklyMainBackground {
+                       .en8-minimap .blocklyMainBackground {
                            stroke: none !important;
                        }
                    `
@@ -1168,7 +1203,6 @@ const Workspace = forwardRef((props, ref) => {
         const handleBlocklyClick = (e) => {
             // Log ALL clicks to debug
             if (e.type === Blockly.Events.CLICK) {
-                console.log("Click Event:", e.blockId, e.targetType)
 
                 if (e.blockId) {
                     const now = Date.now()
@@ -1176,11 +1210,9 @@ const Workspace = forwardRef((props, ref) => {
 
                     // Relaxed Double Click: 500ms window, matching ID
                     if (last.id === e.blockId && (now - last.time) < 500) {
-                        console.log("DOUBLE CLICK DETECTED on:", e.blockId)
                         // TRIGGER FOCUS
                         setFocusRootId(prev => {
                             const next = prev === e.blockId ? null : e.blockId
-                            console.log("Setting Focus ID:", next)
                             return next
                         })
                     }
@@ -1319,7 +1351,6 @@ const Workspace = forwardRef((props, ref) => {
                 if (targetConnection) {
                     targetConnection.connect(sourceBlock.outputConnection)
                     // Sound effect? Visual pop?
-                    console.log("Gesture Connect Success!")
                 }
             }
         }
@@ -1416,7 +1447,7 @@ const Workspace = forwardRef((props, ref) => {
                         <div className="flex-1 relative bg-black/20 group">
                             <div
                                 ref={miniMapRef}
-                                className="absolute inset-0 w-full h-full pointer-events-auto cursor-crosshair"
+                                className="en8-minimap absolute inset-0 w-full h-full pointer-events-auto cursor-crosshair"
                             />
 
                             {/* Minimalist Floating Header / Drag Handle - Appears on Hover */}

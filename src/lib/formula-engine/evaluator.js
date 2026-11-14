@@ -1,5 +1,12 @@
 import { tokenize } from './lexer.js';
-import { parse } from './parser.js';
+import { parse, FormulaParseError } from './parser.js';
+import { EXCEL_FORMULAS } from '../excel/formulas.js';
+
+// Spanish function names (Formula Core = ES) evaluate like their English equivalents
+const SPANISH_TO_ENGLISH = new Map(
+    EXCEL_FORMULAS.filter(f => f.name_es).map(f => [f.name_es.toUpperCase(), f.name])
+);
+const ENGLISH_NAMES = new Set(EXCEL_FORMULAS.map(f => f.name));
 
 /**
  * Formula Evaluator for Advanced Excel Grid
@@ -34,15 +41,24 @@ export function evaluateFormula(formula, context = { rows: [], cols: [] }, depth
         // Pass depth to evaluateAst so it can propagate to resolveReference -> getCellValue
         const result = evaluateAst(ast, context, {}, depth);
 
+        if (result === undefined || result === null) return 0;
+        if (typeof result === 'boolean') return result ? 'TRUE' : 'FALSE';
+
         // Safely handle object returns (like Lambda closures) to prevent React crashes
         if (result && typeof result === 'object') {
             if (result.kind === 'Lambda') return "#CALC!"; // Excel behavior for uninvoked Lambdas
+            // Arrays: show the top-left value (no spill support yet)
+            if (Array.isArray(result)) {
+                const first = Array.isArray(result[0]) ? result[0][0] : result[0];
+                return first === undefined ? "#CALC!" : first;
+            }
             return JSON.stringify(result); // Fallback for other objects
         }
 
         return result;
     } catch (e) {
-        console.error("Evaluation Error:", e);
+        // Incomplete / malformed formulas are expected while typing: no console noise for those
+        if (!(e instanceof FormulaParseError)) console.error("Evaluation Error:", e);
         return "#ERROR!";
     }
 }
@@ -53,10 +69,22 @@ function evaluateAst(ast, context, scope = {}, depth = 0) {
     switch (ast.kind) {
         case 'Num': return ast.value;
         case 'Str': return ast.value;
+        case 'Bool': return ast.value;
+        case 'Err': return ast.value;
+        case 'Empty': return undefined;
+        case 'Array': return parseArrayConstant(ast.raw);
+        case 'Percent': {
+            const v = evaluateAst(ast.expr, context, scope, depth);
+            return (Number(v) || 0) / 100;
+        }
         case 'Name': {
             const name = ast.value.toUpperCase();
             // 1. Check local scope (LET, LAMBDA params)
             if (scope[name] !== undefined) return scope[name];
+
+            // Spanish booleans
+            if (name === 'VERDADERO') return true;
+            if (name === 'FALSO') return false;
 
             // 2. Check Global Context (Named Ranges)
             if (context.namedRanges) {
@@ -78,7 +106,34 @@ function evaluateAst(ast, context, scope = {}, depth = 0) {
     }
 }
 
+/**
+ * Parses an array constant like {1,2;3,4} into a 2D array.
+ */
+function parseArrayConstant(raw) {
+    const body = raw.replace(/^\{|\}$/g, '');
+    return body.split(';').map(row => row.split(',').map(cell => {
+        const t = cell.trim();
+        if (/^".*"$/.test(t)) return t.slice(1, -1).replace(/""/g, '"');
+        if (/^(TRUE|FALSE)$/i.test(t)) return t.toUpperCase() === 'TRUE';
+        const n = Number(t);
+        return isNaN(n) ? t : n;
+    }));
+}
+
 function resolveReference(ref, context, depth) {
+    // Sheet-qualified reference: Sheet2!A1 or 'My Sheet'!A1:B2
+    const bang = ref.lastIndexOf('!');
+    if (bang !== -1) {
+        let sheetName = ref.slice(0, bang);
+        if (sheetName.startsWith("'")) sheetName = sheetName.slice(1, -1).replace(/''/g, "'");
+        const sheet = (context.sheets || []).find(s => s.name.toLowerCase() === sheetName.toLowerCase());
+        if (!sheet) return "#REF!";
+        return resolveReference(ref.slice(bang + 1), { ...context, rows: sheet.rows || [] }, depth);
+    }
+    // Structured table references are not supported by the simulator yet
+    if (ref.includes('[')) return "#REF!";
+    if (ref.endsWith('#')) ref = ref.slice(0, -1);
+
     if (ref.includes(':')) {
         // Range: A1:B2
         const [start, end] = ref.split(':');
@@ -162,6 +217,7 @@ function evaluateBinary(ast, context, scope, depth) {
 function evaluateUnary(ast, context, scope, depth) {
     const val = evaluateAst(ast.expr, context, scope, depth);
     if (ast.op === '-') return -(Number(val) || 0);
+    if (ast.op === '+') return val;
     return val;
 }
 
@@ -181,7 +237,8 @@ function evaluateInvoke(ast, context, scope, depth) {
 }
 
 function evaluateCall(ast, context, scope, depth) {
-    const name = ast.name.toUpperCase();
+    let name = ast.name.toUpperCase().replace(/^_XLFN\./, '');
+    if (!ENGLISH_NAMES.has(name) && SPANISH_TO_ENGLISH.has(name)) name = SPANISH_TO_ENGLISH.get(name);
 
     // Special handling for LAMBDA
     if (name === 'LAMBDA') {
@@ -641,4 +698,3 @@ function evaluateCall(ast, context, scope, depth) {
             return "#NAME?";
     }
 }
-// Development in progress

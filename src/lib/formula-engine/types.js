@@ -4,12 +4,7 @@
  */
 
 /**
- * Defining the basic building blocks for our formula engine. 
- * These types help me represent how a formula is broken down and processed.
- */
-
-/**
- * @typedef {"NAME" | "NUMBER" | "STRING" | "REF" | "OP" | "CMP" | "LPAREN" | "RPAREN" | "COMMA" | "EOF"} FormulaTokenKind
+ * @typedef {"NAME" | "NUMBER" | "STRING" | "BAD_STRING" | "BOOL" | "ERROR" | "ARRAY" | "REF" | "OP" | "CMP" | "LPAREN" | "RPAREN" | "COMMA" | "UNKNOWN" | "EOF"} FormulaTokenKind
  */
 
 /**
@@ -73,11 +68,46 @@
  */
 
 /**
- * @typedef {Object} FormulaAstError
- * @property {"Error"} kind
- * @property {string} message
+ * @typedef {Object} FormulaAstBool
+ * @property {"Bool"} kind
+ * @property {boolean} value
  */
 
 /**
- * @typedef {FormulaAstCall | FormulaAstBinary | FormulaAstUnary | FormulaAstParen | FormulaAstNum | FormulaAstStr | FormulaAstRef | FormulaAstName | FormulaAstError} FormulaAst
+ * Error literal such as #N/A
+ * @typedef {Object} FormulaAstErr
+ * @property {"Err"} kind
+ * @property {string} value
+ */
+
+/**
+ * Array constant, kept raw: {1,2;3,4}
+ * @typedef {Object} FormulaAstArray
+ * @property {"Array"} kind
+ * @property {string} raw
+ */
+
+/**
+ * Postfix percent: 50%
+ * @typedef {Object} FormulaAstPercent
+ * @property {"Percent"} kind
+ * @property {FormulaAst} expr
+ */
+
+/**
+ * Omitted argument: the gap in SUM(A1,,B1)
+ * @typedef {Object} FormulaAstEmpty
+ * @property {"Empty"} kind
+ */
+
+/**
+ * Immediate invocation: LAMBDA(x, x+1)(5)
+ * @typedef {Object} FormulaAstInvoke
+ * @property {"Invoke"} kind
+ * @property {FormulaAst} callee
+ * @property {FormulaAst[]} args
+ */
+
+/**
+ * @typedef {FormulaAstCall | FormulaAstBinary | FormulaAstUnary | FormulaAstParen | FormulaAstNum | FormulaAstStr | FormulaAstRef | FormulaAstName | FormulaAstBool | FormulaAstErr | FormulaAstArray | FormulaAstPercent | FormulaAstEmpty | FormulaAstInvoke} FormulaAst
  */

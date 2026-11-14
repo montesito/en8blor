@@ -138,7 +138,8 @@ function App() {
             try {
                 syncFormulaToBlocks(workspace, str, shouldClear)
             } catch (e) {
-                console.error("Parser failed:", e)
+                // Parse errors are thrown before the workspace is modified
+                alert(`Could not decode this formula:\n${e.message}`)
             }
         }
     }

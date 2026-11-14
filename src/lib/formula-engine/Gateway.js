@@ -6,9 +6,14 @@
  */
 
 import * as Blockly from 'blockly';
-// import { FormulaAst } from './types';
 import { tokenize } from './lexer';
 import { parse } from './parser';
+import { EXCEL_FORMULAS } from '@/lib/excel/formulas';
+
+// Spanish function name -> English block name (BUSCARV -> VLOOKUP)
+const SPANISH_TO_ENGLISH = new Map(
+    EXCEL_FORMULAS.filter(f => f.name_es).map(f => [f.name_es.toUpperCase(), f.name])
+);
 
 
 
@@ -39,10 +44,11 @@ export function syncFormulaToBlocks(workspace, formula, shouldClear = true) {
         formula = '=' + formula;
     }
 
-    console.log("[Gateway] Syncing formula:", formula, "shouldClear:", shouldClear);
+    // Parse first: a malformed formula throws a FormulaParseError *before* the
+    // workspace is touched, so callers can show the message and nothing is lost.
+    const ast = parseFormulaToAst(formula);
 
     try {
-        const ast = parseFormulaToAst(formula);
 
         if (shouldClear) {
             workspace.clear();
@@ -55,8 +61,7 @@ export function syncFormulaToBlocks(workspace, formula, shouldClear = true) {
         }
 
         // Initial render to ensure generic dimensions
-        rootBlock.initSvg();
-        rootBlock.render();
+        initBlock(rootBlock);
 
         // Connect the AST (Build the tree)
         const inputConnection = rootBlock.getInput('FORMULA')?.connection;
@@ -65,13 +70,15 @@ export function syncFormulaToBlocks(workspace, formula, shouldClear = true) {
                 const built = buildBlockForAst(workspace, ast);
                 if (built && built.outputConnection) {
                     inputConnection.connect(built.outputConnection);
-                    console.log("[Gateway] Successfully connected AST tree to Root Block.");
                 }
             } catch (e) {
                 console.error("[Gateway] Build/Connect failed:", e);
                 // Returning the rootBlock even if the interior failed to connect.
             }
         }
+
+        // Headless workspace (tests): nothing to position
+        if (!workspace.rendered) return rootBlock;
 
         // Handling the intelligent placement of the blocks now that the tree is built
 
@@ -113,7 +120,6 @@ export function syncFormulaToBlocks(workspace, formula, shouldClear = true) {
                 rootBlock.moveBy(targetX, targetY);
                 rootBlock.select();
 
-                console.log("[Gateway] Placed block using Screen Coordinates at", targetX, targetY);
 
                 // Exiting early since the placement is already handled.
                 return rootBlock;
@@ -152,7 +158,6 @@ export function syncFormulaToBlocks(workspace, formula, shouldClear = true) {
 
 
 
-        console.log("[Gateway] Sync complete. Blocks in workspace:", workspace.getAllBlocks(false).length);
 
         return rootBlock;
     } catch (e) {
@@ -179,8 +184,10 @@ function buildBlockForAst(workspace, ast) {
     let block = null;
 
     switch (ast.kind) {
+        case 'Empty':
+            // Omitted argument: leave the input unconnected (generates "SUM(A1,,B1)")
+            return null;
         case 'Num': {
-            // Primitives: Init at end
             block = workspace.newBlock('excel_number');
             block.setFieldValue(String(ast.value), 'NUM');
             break;
@@ -188,6 +195,21 @@ function buildBlockForAst(workspace, ast) {
         case 'Str': {
             block = workspace.newBlock('excel_string');
             block.setFieldValue(ast.value, 'TEXT');
+            break;
+        }
+        case 'Bool': {
+            block = workspace.newBlock('excel_literal');
+            block.setFieldValue(ast.value ? 'TRUE' : 'FALSE', 'VALUE');
+            break;
+        }
+        case 'Err': {
+            block = workspace.newBlock('excel_literal');
+            block.setFieldValue(ast.value, 'VALUE');
+            break;
+        }
+        case 'Array': {
+            block = workspace.newBlock('excel_literal');
+            block.setFieldValue(ast.raw, 'VALUE');
             break;
         }
         case 'Name': {
@@ -200,45 +222,31 @@ function buildBlockForAst(workspace, ast) {
             block.setFieldValue(ast.value, 'RANGE');
             break;
         }
+        case 'Percent': {
+            block = initBlock(workspace.newBlock('excel_percent'));
+            connectChild(workspace, block, 'VALUE', ast.expr);
+            break;
+        }
         case 'Binary': {
             const mathOps = ['+', '-', '*', '/', '^', '&'];
-            const compOps = ['=', '>', '<', '<>', '<=', '>='];
-
-            if (mathOps.includes(ast.op)) {
-                // Containers: Init immediately
-                block = initBlock(workspace.newBlock('excel_op'));
-                block.setFieldValue(ast.op, 'OP');
-                connectChild(workspace, block, 'A', ast.left);
-                connectChild(workspace, block, 'B', ast.right);
-            } else if (compOps.includes(ast.op)) {
-                block = initBlock(workspace.newBlock('excel_cmp'));
-                block.setFieldValue(ast.op, 'OP');
-                connectChild(workspace, block, 'A', ast.left);
-                connectChild(workspace, block, 'B', ast.right);
-            }
+            const type = mathOps.includes(ast.op) ? 'excel_op' : 'excel_cmp';
+            block = initBlock(workspace.newBlock(type));
+            block.setFieldValue(ast.op, 'OP');
+            connectChild(workspace, block, 'A', ast.left);
+            connectChild(workspace, block, 'B', ast.right);
             break;
         }
         case 'Unary': {
-            if (ast.op === '--') {
-                block = initBlock(workspace.newBlock('excel_op'));
-                block.setFieldValue('--', 'OP');
-                connectChild(workspace, block, 'B', ast.expr);
-            } else {
-                block = initBlock(workspace.newBlock('excel_op'));
-                block.setFieldValue('-', 'OP');
-
-                // Zero primitive: Init at end is default, but here I need it connected now.
-                // It's a leaf, so I can just create it. 
-                // Wait, if connectChild calls buildBlockForAst, it will be inited at end of that recursive call.
-                // But here I'm manually creating a zero block.
-                const zero = initBlock(workspace.newBlock('excel_number'));
-                zero.setFieldValue(0, 'NUM');
-                // Do I need to init it to connect it? Actually, if both are not inited it's fine.
-                // But 'block' is inited.
-
-                block.getInput('A')?.connection?.connect(zero.outputConnection);
-                connectChild(workspace, block, 'B', ast.expr);
+            // Unary forms are excel_op blocks with the left input left empty: -x, --x, +x
+            let op = ast.op;
+            let expr = ast.expr;
+            if (op === '-' && expr.kind === 'Unary' && expr.op === '-') {
+                op = '--';
+                expr = expr.expr;
             }
+            block = initBlock(workspace.newBlock('excel_op'));
+            block.setFieldValue(op, 'OP');
+            connectChild(workspace, block, 'B', expr);
             break;
         }
         case 'Paren': {
@@ -248,77 +256,50 @@ function buildBlockForAst(workspace, ast) {
             break;
         }
         case 'Call': {
-            const name = ast.name.trim().toUpperCase();
+            let name = ast.name.trim().toUpperCase().replace(/^_XLFN\./, '').replace(/^_XLWS\./, '');
+            if (!Blockly.Blocks[`excel_${name.toLowerCase()}`] && SPANISH_TO_ENGLISH.has(name)) {
+                name = SPANISH_TO_ENGLISH.get(name);
+            }
             const blockType = `excel_${name.toLowerCase()}`;
+            const argc = ast.args.length;
 
             if (Blockly.Blocks[blockType]) {
                 block = initBlock(workspace.newBlock(blockType));
 
-                const argc = ast.args.length;
-
-                // --- ROBUST ARG SYNC (Mirrors Reference App's astToBlockly) ---
-                // For known blocks, I'll update the mutation state (actualArgCount).
-                // and call updateShape_() to let the block rebuild its inputs properly.
-                // This avoids manually hacking inputs (add/remove) which can desync.
-
+                // Update the mutation state and let the block rebuild its ARG inputs
                 block.actualArgCount = argc;
-
-                // Update UI counter if present
                 const countField = block.getField('ARG_COUNT');
                 if (countField) countField.setValue(String(argc));
-
-                // Trigger the block's internal logic to rebuild ARG inputs
-                if (block.updateShape_) {
-                    block.updateShape_();
-                } else {
-                    // Fallback for blocks without dynamic shape (shouldn't happen for excel_*)
-                    // Manual rebuild if updateShape_ is missing
-                    let i = 0;
-                    while (block.getInput('ARG' + i)) {
-                        block.removeInput('ARG' + i);
-                        i++;
-                    }
-                    for (let j = 0; j < argc; j++) {
-                        block.appendValueInput('ARG' + j).setCheck(null).setAlign(Blockly.inputs.Align.RIGHT);
-                    }
-                }
-
-                // Connect args
-                for (let j = 0; j < argc; j++) {
-                    connectChild(workspace, block, 'ARG' + j, ast.args[j]);
-                }
-
+                if (block.updateShape_) block.updateShape_();
             } else {
-                // --- FALLBACK FOR UNKNOWN FUNCTIONS (I'm using a generic block for robustness) ---
-                console.warn(`Block type ${blockType} not found. Using generic callback.`);
-
-                // Create generic call block
+                // Unknown function: generic block keeps the name as typed
                 block = initBlock(workspace.newBlock('excel_generic_call'));
                 block.setFieldValue(name, 'CMD');
-
-                // Set arg count and rebuild shape
-                block.argCount = ast.args.length;
+                block.argCount = argc;
                 if (block.updateShape_) block.updateShape_();
+            }
 
-                // Connect args
-                for (let i = 0; i < ast.args.length; i++) {
-                    connectChild(workspace, block, 'ARG' + i, ast.args[i]);
-                }
+            for (let i = 0; i < argc; i++) {
+                connectChild(workspace, block, 'ARG' + i, ast.args[i]);
             }
             break;
         }
         case 'Invoke': {
-            // IIFE / Curried call: e.g. =LAMBDA(x,x+1)(5)
-            // I'm reverting the special "Invoke" block naming to keep it consistent.            // Better Approach: Treat it as the callee for blockification if possible, or skip.
-            return buildBlockForAst(workspace, ast.callee);
+            // Immediate call: LAMBDA(x, x+1)(5) — keep both the function and its arguments
+            block = initBlock(workspace.newBlock('excel_invoke'));
+            block.argCount = ast.args.length;
+            block.updateShape_();
+            connectChild(workspace, block, 'CALLEE', ast.callee);
+            ast.args.forEach((arg, i) => connectChild(workspace, block, 'ARG' + i, arg));
+            break;
         }
+        default:
+            console.warn('[Gateway] Unsupported AST node:', ast.kind);
+            return null;
     }
 
-    // Final Init/Render (Safe to call repeatedly, ensures primitives are rendered)
-    if (block) {
-        block.initSvg();
-        block.render();
-    }
+    // Final Init/Render (safe to call repeatedly, ensures primitives are rendered)
+    if (block) initBlock(block);
 
     return block;
 }
