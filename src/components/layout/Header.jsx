@@ -1,7 +1,7 @@
 import React from 'react'
 import { Undo2, Redo2, HelpCircle, ArrowLeftRight } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
-import logo from '@/assets/branding/wm-en8blor-logo.png'
+import logo from '@/assets/branding/en8blor-logo-vivid.svg'
 
 export default function Header({ isPanelSwapped, onToggleLayout }) {
     const { language, separator } = useAppStore()

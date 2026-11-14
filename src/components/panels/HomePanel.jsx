@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Globe, FileText, ChevronRight } from 'lucide-react'
 import { HOME_FEATURES } from '@/lib/data/homeData'
-import logo from '@/assets/branding/wm-en8blor-logo.png'
+import logo from '@/assets/branding/en8blor-logo-vivid.svg'
 
 export default function HomePanel({ onClose }) {
     const [expandedIndex, setExpandedIndex] = useState(3)

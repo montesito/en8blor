@@ -14,7 +14,7 @@ function createWindow() {
         height,
         minWidth: 1000,
         minHeight: 700,
-        icon: path.join(__dirname, '../src/assets/branding/wm-en8blor-logo.png'),
+        icon: path.join(__dirname, '../src/assets/branding/en8blor-logo-vivid.png'),
         frame: false,
         titleBarStyle: 'hiddenInset',
         backgroundColor: '#1E1E1E',

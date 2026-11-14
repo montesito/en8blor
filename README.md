@@ -1,4 +1,4 @@
-# <img src="src/assets/branding/wm-en8blor-logo.png" height="40"> EN8BLOR
+# <img src="src/assets/branding/en8blor-logo-vivid.svg" height="40"> EN8BLOR
 
 **Advanced editor for creating and editing Excel formulas** *(also compatible with Google Sheets)* powered by Blockly
 
