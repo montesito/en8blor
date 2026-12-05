@@ -16,6 +16,7 @@ import NamedRangeModal from '@/components/modals/NamedRangeModal'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Settings } from 'lucide-react'
 import { syncFormulaToBlocks } from '@/lib/formula-engine/Gateway'
+import { readFormulaFromLocation } from '@/lib/utils/formulaUrl'
 import { useAppStore } from '@/store/useAppStore'
 import { useSnippetStore } from '@/store/useSnippetStore'
 
@@ -143,6 +144,35 @@ function App() {
             }
         }
     }
+
+    // Open with a formula from the address: #formula=<encoded> or ?formula=<encoded>
+    React.useEffect(() => {
+        let frame = 0
+        let lastLoaded = null
+        const loadFromLocation = (attempt = 0) => {
+            const formula = readFormulaFromLocation(window.location)
+            if (!formula || formula === lastLoaded) return
+            const workspace = workspaceRef.current?.getWorkspace()
+            if (!workspace) {
+                // Blockly is injected by the Workspace effect; wait a few frames if needed
+                if (attempt < 60) frame = requestAnimationFrame(() => loadFromLocation(attempt + 1))
+                return
+            }
+            try {
+                syncFormulaToBlocks(workspace, formula, true)
+                lastLoaded = formula
+            } catch {
+                // Invalid input is ignored quietly
+            }
+        }
+        const onHashChange = () => loadFromLocation()
+        loadFromLocation()
+        window.addEventListener('hashchange', onHashChange)
+        return () => {
+            cancelAnimationFrame(frame)
+            window.removeEventListener('hashchange', onHashChange)
+        }
+    }, [])
 
     const handleAddBlock = (type) => {
         workspaceRef.current?.addBlock(type)
